@@ -1,0 +1,22 @@
+# Gradle
+.gradle/
+build/
+**/build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# Java & Derleme Çıktıları
+*.class
+*.log
+hs_err_pid*
+replay_pid*
+
+# İşletim Sistemi Dosyaları
+.DS_Store
+Thumbs.db
