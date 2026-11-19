@@ -26,7 +26,11 @@ public class EventBus {
         List<Consumer<DomainEvent>> eventListeners = listeners.get(event.getClass());
         if (eventListeners != null) {
             for (Consumer<DomainEvent> listener : eventListeners) {
-                listener.accept(event);
+                try {
+                    listener.accept(event);
+                } catch (RuntimeException ex) {
+                    System.err.println("[EventBus] Dinleyici hatası yoksayıldı: " + ex.getMessage());
+                }
             }
         }
     }

@@ -119,4 +119,60 @@ class CalculatorSessionTest {
         assertFalse(recovered.error());
         assertEquals("7", recovered.displayText());
     }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({
+            "5, +, *, 2, 10",
+            "9, -, /, 3, 3",
+            "4, X, -, 1, 3"
+    })
+    void shouldReplacePendingOperatorWhenPressedConsecutively(
+            String first, String op1, String op2, String second, String expected
+    ) {
+        session.pressDigit(first);
+        session.pressOperator(op1);
+        CalculatorDisplayState replaced = session.pressOperator(op2);
+
+        assertEquals(first + " " + ("*".equals(op2) ? "X" : op2), replaced.expressionText());
+
+        session.pressDigit(second);
+        assertEquals(expected, session.pressEquals().displayText());
+    }
+
+    @Test
+    void shouldEnterErrorStateOnMidChainDivisionByZero() {
+        session.pressDigit("1");
+        session.pressDigit("0");
+        session.pressOperator("/");
+        session.pressDigit("0");
+
+        CalculatorDisplayState midChainError = session.pressOperator("+");
+        assertTrue(midChainError.error());
+        assertEquals("Hata", midChainError.displayText());
+        assertEquals("Sıfıra bölme yapılamaz.", midChainError.expressionText());
+    }
+
+    @Test
+    void shouldEnforceSixteenDigitLimitAndLeadingComma() {
+        CalculatorDisplayState commaStart = session.pressDigit(",");
+        assertEquals("0,", commaStart.displayText());
+
+        session.clearAll();
+        for (int i = 0; i < 20; i++) {
+            session.pressDigit("9");
+        }
+        assertEquals(new BigDecimal("9999999999999999"), session.currentState().currentValue());
+    }
+
+    @Test
+    void shouldHandleEqualsAndPercentWithoutPendingOperator() {
+        assertEquals("0", session.pressEquals().displayText());
+
+        session.pressDigit("5");
+        session.pressDigit("0");
+        CalculatorDisplayState percentOnly = session.pressPercent();
+
+        assertEquals("0,5", percentOnly.displayText());
+        assertEquals("50 % =", percentOnly.expressionText());
+    }
 }

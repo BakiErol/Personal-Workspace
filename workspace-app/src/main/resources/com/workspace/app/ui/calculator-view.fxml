@@ -69,7 +69,7 @@
                         <String fx:value="calc-btn" />
                         <String fx:value="btn-utility" />
                      </styleClass></Button>
-                  <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#onOperatorClick" prefHeight="0.0" prefWidth="52.0" text="/" GridPane.columnIndex="3">
+                  <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#onOperatorClick" prefHeight="0.0" prefWidth="52.0" text="÷" GridPane.columnIndex="3">
                      <styleClass>
                         <String fx:value="calc-btn" />
                         <String fx:value="btn-operator" />
@@ -84,7 +84,7 @@
                         <String fx:value="calc-btn" />
                         <String fx:value="btn-digit" />
                      </styleClass></Button>
-                  <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#onOperatorClick" prefHeight="0.0" prefWidth="52.0" text="X" GridPane.columnIndex="3" GridPane.rowIndex="1">
+                  <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#onOperatorClick" prefHeight="0.0" prefWidth="52.0" text="x" GridPane.columnIndex="3" GridPane.rowIndex="1">
                      <styleClass>
                         <String fx:value="calc-btn" />
                         <String fx:value="btn-operator" />
