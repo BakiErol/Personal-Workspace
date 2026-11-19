@@ -1,11 +1,9 @@
 package com.workspace.app.ui;
 
-import com.workspace.app.adapter.InMemoryCalculationRepository;
-import com.workspace.core.calculator.domain.CalculatorEngine;
-import com.workspace.core.calculator.port.CalculationHistoryRepository;
-import com.workspace.core.calculator.service.CalculatorService;
-import com.workspace.core.calculator.service.CalculatorSession;
+import com.workspace.app.adapter.InMemoryNoteRepository;
 import com.workspace.core.common.event.EventBus;
+import com.workspace.core.notes.port.NoteRepository;
+import com.workspace.core.notes.service.NoteService;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -20,23 +18,21 @@ public class WorkspaceDesktopApp extends Application {
     @Override
     public void start(Stage primaryStage) throws IOException {
         EventBus eventBus = new EventBus();
-        CalculationHistoryRepository repository = new InMemoryCalculationRepository();
-        CalculatorEngine engine = CalculatorEngine.withDefaultOperators();
-        CalculatorService calculatorService = new CalculatorService(engine, repository, eventBus);
-        CalculatorSession calculatorSession = new CalculatorSession(calculatorService);
+        NoteRepository noteRepository = InMemoryNoteRepository.withDemoSeed();
+        NoteService noteService = new NoteService(noteRepository, eventBus);
 
-        URL fxmlLocation = getClass().getResource("/com/workspace/app/ui/calculator-view.fxml");
+        URL fxmlLocation = getClass().getResource("/com/workspace/app/ui/notes-view.fxml");
         FXMLLoader loader = new FXMLLoader(fxmlLocation);
 
         loader.setControllerFactory(controllerClass -> {
-            if (controllerClass == CalculatorController.class) {
-                return new CalculatorController(calculatorService, calculatorSession, eventBus);
+            if (controllerClass == NotesController.class) {
+                return new NotesController(noteService, eventBus);
             }
             throw new IllegalStateException("Tanımsız controller sınıfı: " + controllerClass.getName());
         });
 
         Parent root = loader.load();
-        CalculatorController controller = loader.getController();
+        NotesController controller = loader.getController();
 
         Scene scene = new Scene(root);
         scene.setOnKeyPressed(controller::handleKeyPressed);
@@ -46,7 +42,7 @@ public class WorkspaceDesktopApp extends Application {
             scene.getStylesheets().add(cssLocation.toExternalForm());
         }
 
-        primaryStage.setTitle("Personal Workspace");
+        primaryStage.setTitle("Personal Workspace — Notlar");
         primaryStage.setScene(scene);
         primaryStage.show();
     }

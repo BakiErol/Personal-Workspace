@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.control.ToggleGroup?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane prefHeight="620.0" prefWidth="940.0" styleClass="notes-root"
+            xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.workspace.app.ui.NotesController">
+
+    <left>
+        <VBox prefWidth="310.0" spacing="10.0" styleClass="notes-sidebar">
+            <HBox alignment="CENTER_LEFT" spacing="8.0">
+                <Label styleClass="notes-header-title" text="Notlar" />
+                <Region HBox.hgrow="ALWAYS" />
+                <Button fx:id="newNoteButton" mnemonicParsing="false" onAction="#onNewNoteClick"
+                        styleClass="btn-brass-primary" text="+ Yeni" />
+            </HBox>
+
+            <TextField fx:id="searchField" promptText="Ara... (başlık, içerik, #etiket)"
+                       styleClass="notes-search-field" />
+
+            <HBox spacing="6.0">
+                <fx:define>
+                    <ToggleGroup fx:id="viewFilterGroup" />
+                </fx:define>
+                <ToggleButton fx:id="filterActiveBtn" mnemonicParsing="false" onAction="#onFilterChanged"
+                              selected="true" styleClass="filter-pill" text="Aktif" toggleGroup="$viewFilterGroup" />
+                <ToggleButton fx:id="filterArchivedBtn" mnemonicParsing="false" onAction="#onFilterChanged"
+                              styleClass="filter-pill" text="Arşiv" toggleGroup="$viewFilterGroup" />
+                <ToggleButton fx:id="filterTrashBtn" mnemonicParsing="false" onAction="#onFilterChanged"
+                              styleClass="filter-pill" text="Çöp" toggleGroup="$viewFilterGroup" />
+            </HBox>
+
+            <ListView fx:id="notesListView" styleClass="notes-list" VBox.vgrow="ALWAYS" />
+        </VBox>
+    </left>
+
+    <center>
+        <VBox spacing="12.0" styleClass="notes-editor">
+            <HBox alignment="CENTER_LEFT" spacing="8.0">
+                <Button fx:id="pinButton" mnemonicParsing="false" onAction="#onPinToggleClick"
+                        styleClass="btn-note-action" text="Sabitle" />
+                <Button fx:id="archiveButton" mnemonicParsing="false" onAction="#onArchiveToggleClick"
+                        styleClass="btn-note-action" text="Arşivle" />
+                <Button fx:id="trashButton" mnemonicParsing="false" onAction="#onTrashToggleClick"
+                        styleClass="btn-note-danger" text="Çöpe Taşı" />
+
+                <Region HBox.hgrow="ALWAYS" />
+
+                <HBox alignment="CENTER_RIGHT" spacing="6.0">
+                    <Button fx:id="colorDefaultBtn" mnemonicParsing="false" onAction="#onSelectDefaultColor"
+                            styleClass="color-swatch, swatch-default" />
+                    <Button fx:id="colorBrassBtn" mnemonicParsing="false" onAction="#onSelectBrassColor"
+                            styleClass="color-swatch, swatch-brass" />
+                    <Button fx:id="colorSageBtn" mnemonicParsing="false" onAction="#onSelectSageColor"
+                            styleClass="color-swatch, swatch-sage" />
+                    <Button fx:id="colorRustBtn" mnemonicParsing="false" onAction="#onSelectRustColor"
+                            styleClass="color-swatch, swatch-rust" />
+                    <Button fx:id="colorSlateBtn" mnemonicParsing="false" onAction="#onSelectSlateColor"
+                            styleClass="color-swatch, swatch-slate" />
+                </HBox>
+
+                <Label fx:id="statusLabel" styleClass="autosave-status" text="Hazır" />
+            </HBox>
+
+            <TextField fx:id="titleField" promptText="Başlık (opsiyonel)..." styleClass="note-title-input" />
+
+            <Label fx:id="tagsLabel" styleClass="note-tags-bar" text="" />
+
+            <TextArea fx:id="contentArea" promptText="Notunu buraya yaz... (#etiket ekleyebilirsin)"
+                      styleClass="note-content-input" wrapText="true" VBox.vgrow="ALWAYS" />
+        </VBox>
+    </center>
+</BorderPane>
