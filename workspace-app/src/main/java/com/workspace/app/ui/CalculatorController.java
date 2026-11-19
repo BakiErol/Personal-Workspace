@@ -6,6 +6,7 @@ import com.workspace.core.calculator.event.CalculationPerformedEvent;
 import com.workspace.core.calculator.service.CalculatorService;
 import com.workspace.core.calculator.service.CalculatorSession;
 import com.workspace.core.common.event.EventBus;
+import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -21,6 +22,7 @@ import java.math.BigDecimal;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 public class CalculatorController {
 
@@ -29,23 +31,27 @@ public class CalculatorController {
     private final CalculatorService calculatorService;
     private final CalculatorSession session;
     private final EventBus eventBus;
+    private final Consumer<String> onSendToNote;
 
-    @FXML
-    private Label expressionLabel;
-
-    @FXML
-    private Label displayLabel;
-
-    @FXML
-    private VBox historyOverlay;
-
-    @FXML
-    private ListView<String> historyListView;
+    @FXML private Label expressionLabel;
+    @FXML private Label displayLabel;
+    @FXML private VBox historyOverlay;
+    @FXML private ListView<String> historyListView;
 
     public CalculatorController(CalculatorService calculatorService, CalculatorSession session, EventBus eventBus) {
+        this(calculatorService, session, eventBus, text -> {});
+    }
+
+    public CalculatorController(
+            CalculatorService calculatorService,
+            CalculatorSession session,
+            EventBus eventBus,
+            Consumer<String> onSendToNote
+    ) {
         this.calculatorService = Objects.requireNonNull(calculatorService, "CalculatorService null olamaz.");
         this.session = Objects.requireNonNull(session, "CalculatorSession null olamaz.");
         this.eventBus = Objects.requireNonNull(eventBus, "EventBus null olamaz.");
+        this.onSendToNote = Objects.requireNonNull(onSendToNote, "onSendToNote callback null olamaz.");
     }
 
     @FXML
@@ -59,7 +65,7 @@ public class CalculatorController {
         }
 
         eventBus.subscribe(CalculationPerformedEvent.class, event ->
-                historyListView.getItems().add(0, formatHistoryRow(event.result()))
+                Platform.runLater(() -> historyListView.getItems().add(0, formatHistoryRow(event.result())))
         );
 
         historyListView.setOnMouseClicked(event -> {
@@ -134,6 +140,23 @@ public class CalculatorController {
             render(session.pressDigit(text));
             event.consume();
         }
+    }
+
+    @FXML
+    private void onSendToNoteClick() {
+        String result = displayLabel.getText();
+        if (result == null || result.isBlank() || "Hata".equalsIgnoreCase(result)) {
+            return;
+        }
+        String expr = expressionLabel.getText();
+        boolean hasValidExpr = expr != null
+                && !expr.isBlank()
+                && !"Panoya kopyalandı".equals(expr)
+                && !"Nota aktarıldı".equals(expr);
+
+        String payload = hasValidExpr ? expr + " = " + result : result;
+        onSendToNote.accept(payload);
+        expressionLabel.setText("Nota aktarıldı");
     }
 
     @FXML

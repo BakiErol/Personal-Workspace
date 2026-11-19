@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import java.lang.String?>
-<?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
@@ -12,176 +10,98 @@
 <?import javafx.scene.layout.RowConstraints?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
-<?import javafx.scene.text.Font?>
 
-<StackPane stylesheets="@atelier-noir.css" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.workspace.app.ui.CalculatorController">
-   <children>
-      <VBox maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="459.0" prefWidth="330.0" styleClass="calc-root">
-         <children>
-            <HBox alignment="CENTER_LEFT" prefHeight="32.0" prefWidth="0.0" spacing="3.0">
-               <children>
-                  <Button mnemonicParsing="false" onAction="#onOpenHistoryClick" prefHeight="28.0" prefWidth="47.0" styleClass="btn-history" text="🕒" />
-                  <Region prefHeight="32.0" prefWidth="2.0" HBox.hgrow="ALWAYS" />
-                  <Label fx:id="expressionLabel" alignment="CENTER_RIGHT" prefHeight="30.0" prefWidth="258.0" styleClass="display-expression" text="125 × 4">
-                     <font>
-                        <Font size="20.0" />
-                     </font>
-                  </Label>
-               </children>
-            </HBox>
-            <Label fx:id="displayLabel" alignment="CENTER_RIGHT" maxWidth="1.7976931348623157E308" styleClass="display-result" text="500" textFill="WHITE">
-               <font>
-                  <Font size="54.0" />
-               </font>
-            </Label>
-            <GridPane hgap="12.0" prefHeight="307.0" prefWidth="290.0" vgap="12.0">
-              <columnConstraints>
-                <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="91.5" />
-                <ColumnConstraints hgrow="SOMETIMES" maxWidth="89.4000244140625" minWidth="10.0" prefWidth="91.5" />
-                  <ColumnConstraints hgrow="SOMETIMES" maxWidth="84.5999755859375" minWidth="10.0" prefWidth="91.5" />
-                  <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="91.5" />
-              </columnConstraints>
-              <rowConstraints>
-                <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
-                <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
-                <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
-                  <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
-                  <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
-              </rowConstraints>
-               <children>
-                  <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#onDigitClick" prefHeight="0.0" prefWidth="52.0" text="1" GridPane.rowIndex="1">
-                     <styleClass>
-                        <String fx:value="calc-btn" />
-                        <String fx:value="btn-digit" />
-                     </styleClass></Button>
-                  <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#onAllClearClick" text="AC" GridPane.columnIndex="1">
-                     <styleClass>
-                        <String fx:value="calc-btn" />
-                        <String fx:value="btn-sage" />
-                     </styleClass></Button>
-                  <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#onClearClick" prefHeight="0.0" prefWidth="52.0" text="C">
-                     <styleClass>
-                        <String fx:value="calc-btn" />
-                        <String fx:value="btn-utility" />
-                     </styleClass></Button>
-                  <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#onPercentClick" prefHeight="0.0" prefWidth="52.0" text="\%" GridPane.columnIndex="2">
-                     <styleClass>
-                        <String fx:value="calc-btn" />
-                        <String fx:value="btn-utility" />
-                     </styleClass></Button>
-                  <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#onOperatorClick" prefHeight="0.0" prefWidth="52.0" text="÷" GridPane.columnIndex="3">
-                     <styleClass>
-                        <String fx:value="calc-btn" />
-                        <String fx:value="btn-operator" />
-                     </styleClass></Button>
-                  <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#onDigitClick" prefHeight="0.0" prefWidth="52.0" text="2" GridPane.columnIndex="1" GridPane.rowIndex="1">
-                     <styleClass>
-                        <String fx:value="calc-btn" />
-                        <String fx:value="btn-digit" />
-                     </styleClass></Button>
-                  <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#onDigitClick" prefHeight="0.0" prefWidth="52.0" text="3" GridPane.columnIndex="2" GridPane.rowIndex="1">
-                     <styleClass>
-                        <String fx:value="calc-btn" />
-                        <String fx:value="btn-digit" />
-                     </styleClass></Button>
-                  <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#onOperatorClick" prefHeight="0.0" prefWidth="52.0" text="x" GridPane.columnIndex="3" GridPane.rowIndex="1">
-                     <styleClass>
-                        <String fx:value="calc-btn" />
-                        <String fx:value="btn-operator" />
-                     </styleClass></Button>
-                  <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#onDigitClick" prefHeight="0.0" prefWidth="52.0" text="4" GridPane.rowIndex="2">
-                     <styleClass>
-                        <String fx:value="calc-btn" />
-                        <String fx:value="btn-digit" />
-                     </styleClass></Button>
-                  <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#onDigitClick" prefHeight="0.0" prefWidth="52.0" text="5" GridPane.columnIndex="1" GridPane.rowIndex="2">
-                     <styleClass>
-                        <String fx:value="calc-btn" />
-                        <String fx:value="btn-digit" />
-                     </styleClass></Button>
-                  <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#onDigitClick" prefHeight="0.0" prefWidth="52.0" text="6" GridPane.columnIndex="2" GridPane.rowIndex="2">
-                     <styleClass>
-                        <String fx:value="calc-btn" />
-                        <String fx:value="btn-digit" />
-                     </styleClass></Button>
-                  <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#onOperatorClick" prefHeight="0.0" prefWidth="52.0" text="-" GridPane.columnIndex="3" GridPane.rowIndex="2">
-                     <styleClass>
-                        <String fx:value="calc-btn" />
-                        <String fx:value="btn-operator" />
-                     </styleClass></Button>
-                  <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#onDigitClick" prefHeight="0.0" prefWidth="52.0" text="7" GridPane.rowIndex="3">
-                     <styleClass>
-                        <String fx:value="calc-btn" />
-                        <String fx:value="btn-digit" />
-                     </styleClass></Button>
-                  <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#onDigitClick" prefHeight="0.0" prefWidth="52.0" text="8" GridPane.columnIndex="1" GridPane.rowIndex="3">
-                     <styleClass>
-                        <String fx:value="calc-btn" />
-                        <String fx:value="btn-digit" />
-                     </styleClass></Button>
-                  <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#onDigitClick" prefHeight="0.0" prefWidth="52.0" text="9" GridPane.columnIndex="2" GridPane.rowIndex="3">
-                     <styleClass>
-                        <String fx:value="calc-btn" />
-                        <String fx:value="btn-digit" />
-                     </styleClass></Button>
-                  <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#onOperatorClick" prefHeight="0.0" prefWidth="52.0" text="+" GridPane.columnIndex="3" GridPane.rowIndex="3">
-                     <styleClass>
-                        <String fx:value="calc-btn" />
-                        <String fx:value="btn-operator" />
-                     </styleClass></Button>
-                  <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#onDigitClick" prefHeight="50.0" prefWidth="66.0" text="0" GridPane.columnIndex="1" GridPane.rowIndex="4">
-                     <styleClass>
-                        <String fx:value="calc-btn" />
-                        <String fx:value="btn-digit" />
-                     </styleClass></Button>
-                  <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#onDigitClick" prefHeight="0.0" prefWidth="52.0" text="," GridPane.columnIndex="2" GridPane.rowIndex="4">
-                     <styleClass>
-                        <String fx:value="calc-btn" />
-                        <String fx:value="btn-digit" />
-                     </styleClass></Button>
-                  <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#onEqualsClick" prefHeight="0.0" prefWidth="52.0" text="=" GridPane.columnIndex="3" GridPane.rowIndex="4">
-                     <styleClass>
-                        <String fx:value="calc-btn" />
-                        <String fx:value="btn-equals" />
-                     </styleClass></Button>
-                  <Button mnemonicParsing="false" onAction="#onNegateClick" prefHeight="80.0" prefWidth="67.0" text="+/-" GridPane.rowIndex="4">
-                     <styleClass>
-                        <String fx:value="calc-btn" />
-                        <String fx:value="btn-digit" />
-                     </styleClass>
-                  </Button>
-               </children>
-            </GridPane>
-         </children>
-         <padding>
-            <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
-         </padding>
-      </VBox>
-      <VBox fx:id="historyOverlay" prefHeight="200.0" prefWidth="100.0" styleClass="history-overlay" visible="false">
-         <padding>
-            <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
-         </padding>
-         <StackPane.margin>
-            <Insets top="130.0" />
-         </StackPane.margin>
-         <children>
-            <HBox prefHeight="100.0" prefWidth="200.0">
-               <children>
-                  <Region prefHeight="42.0" prefWidth="119.0" />
-                  <Label prefHeight="19.0" prefWidth="66.0" styleClass="history-title" text="Geçmiş" />
-                  <Region prefHeight="42.0" prefWidth="76.0" />
-                  <Button mnemonicParsing="false" onAction="#onCloseHistoryClick" prefHeight="28.0" prefWidth="43.0" styleClass="btn-history" text="✕" />
-               </children>
-            </HBox>
-            <ListView fx:id="historyListView" prefHeight="380.0" prefWidth="292.0" styleClass="history-list" VBox.vgrow="ALWAYS" />
-            <HBox prefHeight="42.0" prefWidth="292.0">
-               <children>
-                  <Region prefHeight="200.0" prefWidth="200.0" HBox.hgrow="ALWAYS" />
-                  <Button mnemonicParsing="false" onAction="#onClearHistoryClick" prefHeight="28.0" prefWidth="153.0" styleClass="btn-history" text="Temizle" />
-                  <Region prefHeight="200.0" prefWidth="200.0" HBox.hgrow="ALWAYS" />
-               </children>
-            </HBox>
-         </children>
-      </VBox>
-   </children>
+<StackPane prefHeight="480.0" prefWidth="330.0"
+           xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="com.workspace.app.ui.CalculatorController">
+
+    <VBox styleClass="calc-root">
+        <HBox alignment="CENTER_LEFT" spacing="6.0">
+            <Button mnemonicParsing="false" onAction="#onOpenHistoryClick" styleClass="btn-history" text="🕒" />
+            <Button mnemonicParsing="false" onAction="#onSendToNoteClick" styleClass="btn-history" text="Nota Aktar" />
+            <Region HBox.hgrow="ALWAYS" />
+            <Label fx:id="expressionLabel" alignment="CENTER_RIGHT" styleClass="display-expression" text="" />
+        </HBox>
+
+        <Label fx:id="displayLabel" alignment="CENTER_RIGHT" maxWidth="1.7976931348623157E308"
+               styleClass="display-result" text="0" />
+
+        <GridPane hgap="10.0" vgap="10.0" VBox.vgrow="ALWAYS">
+            <columnConstraints>
+                <ColumnConstraints hgrow="SOMETIMES" percentWidth="25.0" />
+                <ColumnConstraints hgrow="SOMETIMES" percentWidth="25.0" />
+                <ColumnConstraints hgrow="SOMETIMES" percentWidth="25.0" />
+                <ColumnConstraints hgrow="SOMETIMES" percentWidth="25.0" />
+            </columnConstraints>
+            <rowConstraints>
+                <RowConstraints percentHeight="20.0" vgrow="SOMETIMES" />
+                <RowConstraints percentHeight="20.0" vgrow="SOMETIMES" />
+                <RowConstraints percentHeight="20.0" vgrow="SOMETIMES" />
+                <RowConstraints percentHeight="20.0" vgrow="SOMETIMES" />
+                <RowConstraints percentHeight="20.0" vgrow="SOMETIMES" />
+            </rowConstraints>
+
+            <!-- Satır 0 -->
+            <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+                    onAction="#onClearClick" styleClass="calc-btn, btn-utility" text="C" />
+            <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+                    onAction="#onAllClearClick" styleClass="calc-btn, btn-sage" text="AC" GridPane.columnIndex="1" />
+            <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+                    onAction="#onPercentClick" styleClass="calc-btn, btn-utility" text="\%" GridPane.columnIndex="2" />
+            <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+                    onAction="#onOperatorClick" styleClass="calc-btn, btn-operator" text="÷" GridPane.columnIndex="3" />
+
+            <!-- Satır 1 -->
+            <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+                    onAction="#onDigitClick" styleClass="calc-btn, btn-digit" text="1" GridPane.rowIndex="1" />
+            <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+                    onAction="#onDigitClick" styleClass="calc-btn, btn-digit" text="2" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+            <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+                    onAction="#onDigitClick" styleClass="calc-btn, btn-digit" text="3" GridPane.columnIndex="2" GridPane.rowIndex="1" />
+            <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+                    onAction="#onOperatorClick" styleClass="calc-btn, btn-operator" text="x" GridPane.columnIndex="3" GridPane.rowIndex="1" />
+
+            <!-- Satır 2 -->
+            <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+                    onAction="#onDigitClick" styleClass="calc-btn, btn-digit" text="4" GridPane.rowIndex="2" />
+            <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+                    onAction="#onDigitClick" styleClass="calc-btn, btn-digit" text="5" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+            <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+                    onAction="#onDigitClick" styleClass="calc-btn, btn-digit" text="6" GridPane.columnIndex="2" GridPane.rowIndex="2" />
+            <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+                    onAction="#onOperatorClick" styleClass="calc-btn, btn-operator" text="-" GridPane.columnIndex="3" GridPane.rowIndex="2" />
+
+            <!-- Satır 3 -->
+            <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+                    onAction="#onDigitClick" styleClass="calc-btn, btn-digit" text="7" GridPane.rowIndex="3" />
+            <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+                    onAction="#onDigitClick" styleClass="calc-btn, btn-digit" text="8" GridPane.columnIndex="1" GridPane.rowIndex="3" />
+            <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+                    onAction="#onDigitClick" styleClass="calc-btn, btn-digit" text="9" GridPane.columnIndex="2" GridPane.rowIndex="3" />
+            <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+                    onAction="#onOperatorClick" styleClass="calc-btn, btn-operator" text="+" GridPane.columnIndex="3" GridPane.rowIndex="3" />
+
+            <!-- Satır 4 -->
+            <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+                    onAction="#onNegateClick" styleClass="calc-btn, btn-digit" text="+/-" GridPane.rowIndex="4" />
+            <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+                    onAction="#onDigitClick" styleClass="calc-btn, btn-digit" text="0" GridPane.columnIndex="1" GridPane.rowIndex="4" />
+            <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+                    onAction="#onDigitClick" styleClass="calc-btn, btn-digit" text="," GridPane.columnIndex="2" GridPane.rowIndex="4" />
+            <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+                    onAction="#onEqualsClick" styleClass="calc-btn, btn-equals" text="=" GridPane.columnIndex="3" GridPane.rowIndex="4" />
+        </GridPane>
+    </VBox>
+
+    <VBox fx:id="historyOverlay" styleClass="history-overlay" visible="false">
+        <HBox alignment="CENTER_LEFT" spacing="8.0">
+            <Label styleClass="history-title" text="Geçmiş" />
+            <Region HBox.hgrow="ALWAYS" />
+            <Button mnemonicParsing="false" onAction="#onCloseHistoryClick" styleClass="btn-history" text="✕" />
+        </HBox>
+        <ListView fx:id="historyListView" styleClass="history-list" VBox.vgrow="ALWAYS" />
+        <HBox alignment="CENTER">
+            <Button mnemonicParsing="false" onAction="#onClearHistoryClick" styleClass="btn-history" text="Temizle" />
+        </HBox>
+    </VBox>
 </StackPane>
