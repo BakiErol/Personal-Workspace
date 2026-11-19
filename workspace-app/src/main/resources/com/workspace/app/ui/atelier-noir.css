@@ -411,3 +411,22 @@
     -fx-background-color: #2E2E3A;
     -fx-background-radius: 4;
 }
+
+/* ===== BİRLEŞİK ÇALIŞMA ALANI KABUĞU ===== */
+.workspace-topbar {
+    -fx-background-color: -bg-surface;
+    -fx-border-color: transparent transparent -border-subtle transparent;
+    -fx-border-width: 0 0 1 0;
+    -fx-padding: 8 16 8 16;
+}
+
+.workspace-brand {
+    -fx-text-fill: -accent-brass;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}
+
+.calculator-drawer {
+    -fx-border-color: transparent transparent transparent -border-subtle;
+    -fx-border-width: 0 0 0 1;
+}

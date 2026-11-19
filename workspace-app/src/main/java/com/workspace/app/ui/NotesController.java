@@ -33,6 +33,9 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import javafx.scene.control.OverrunStyle;
+import javafx.scene.layout.Region;
+
 public class NotesController {
 
     private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
@@ -106,6 +109,27 @@ public class NotesController {
                 event.consume();
             }
         }
+    }
+
+    public void appendCalculation(String calculationText) {
+        if (calculationText == null || calculationText.isBlank()) {
+            return;
+        }
+        flushPendingAutosave();
+
+        NoteView current = selectedNoteId != null ? findNoteInList(selectedNoteId) : null;
+        if (current == null || current.trashed() || !filterActiveBtn.isSelected()) {
+            onNewNoteClick();
+            contentArea.setText(calculationText);
+        } else {
+            String existing = contentArea.getText();
+            String updatedContent = (existing == null || existing.isBlank())
+                    ? calculationText
+                    : existing + "\n" + calculationText;
+            contentArea.setText(updatedContent);
+        }
+        contentArea.positionCaret(contentArea.getText().length());
+        contentArea.requestFocus();
     }
 
     @FXML
@@ -461,26 +485,32 @@ public class NotesController {
 
                 VBox card = new VBox(4);
                 card.getStyleClass().addAll("note-card", "note-card-" + note.colorName().toLowerCase(Locale.ROOT));
+                card.prefWidthProperty().bind(listView.widthProperty().subtract(16));
+                card.maxWidthProperty().bind(listView.widthProperty().subtract(16));
 
                 HBox topRow = new HBox(6);
                 String displayTitle = note.title().isBlank() ? "Başlıksız Not" : note.title();
                 Label titleLbl = new Label(displayTitle);
                 titleLbl.getStyleClass().add("note-card-title");
+                titleLbl.setMinWidth(0);
+                titleLbl.setMaxWidth(Double.MAX_VALUE);
+                titleLbl.setTextOverrun(OverrunStyle.ELLIPSIS);
                 HBox.setHgrow(titleLbl, Priority.ALWAYS);
                 topRow.getChildren().add(titleLbl);
 
                 if (note.pinned()) {
                     Label pinBadge = new Label("SABİT");
                     pinBadge.getStyleClass().add("note-pin-badge");
+                    pinBadge.setMinWidth(Region.USE_PREF_SIZE);
                     topRow.getChildren().add(pinBadge);
                 }
 
                 String singleLinePreview = note.content().replace("\n", " ").trim();
-                if (singleLinePreview.length() > 58) {
-                    singleLinePreview = singleLinePreview.substring(0, 58) + "...";
-                }
                 Label previewLbl = new Label(singleLinePreview.isEmpty() ? "(Boş içerik)" : singleLinePreview);
                 previewLbl.getStyleClass().add("note-card-preview");
+                previewLbl.setMinWidth(0);
+                previewLbl.setMaxWidth(Double.MAX_VALUE);
+                previewLbl.setTextOverrun(OverrunStyle.ELLIPSIS);
 
                 card.getChildren().addAll(topRow, previewLbl);
 
@@ -491,6 +521,9 @@ public class NotesController {
                             .collect(Collectors.joining(" "));
                     Label tagsLbl = new Label(tagsText);
                     tagsLbl.getStyleClass().add("note-card-meta");
+                    tagsLbl.setMinWidth(0);
+                    tagsLbl.setMaxWidth(Double.MAX_VALUE);
+                    tagsLbl.setTextOverrun(OverrunStyle.ELLIPSIS);
                     card.getChildren().add(tagsLbl);
                 }
 
