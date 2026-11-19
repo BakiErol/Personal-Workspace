@@ -10,8 +10,8 @@ import java.util.regex.Pattern;
 public final class TagExtractor {
 
     private static final Locale TR_LOCALE = Locale.of("tr", "TR");
-    // Satır başı veya boşluk sonrası '#' ile başlayan, ardından harf gelen etiketleri yakalar (Markdown '# Başlık' hariç)
-    private static final Pattern TAG_PATTERN = Pattern.compile("(?<=^|\\s)#([\\p{L}][\\p{L}\\p{N}_-]*)");
+    // Harf/rakam bitişiği (ornek#etiket) ve ## hariç; boşluk, satır başı veya parantez sonrası #etiketleri yakalar
+    private static final Pattern TAG_PATTERN = Pattern.compile("(?<![\\p{L}\\p{N}_#])#([\\p{L}][\\p{L}\\p{N}_-]*)");
 
     private TagExtractor() {
     }
