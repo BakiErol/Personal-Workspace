@@ -31,4 +31,13 @@ class ArchitectureTest {
                 .because("Modül izolasyonu: notes paketi calculator paketini doğrudan import edemez.")
                 .check(coreClasses);
     }
+
+    @Test
+    void noteDtosShouldNotLeakDomainClasses() {
+        noClasses()
+                .that().resideInAPackage("com.workspace.core.notes.dto..")
+                .should().dependOnClassesThat().resideInAPackage("com.workspace.core.notes.domain..")
+                .because("Kural 2: DTO kayıtları domain nesnelerini dış katmanlara sızdırmamalıdır.")
+                .check(coreClasses);
+    }
 }
