@@ -34,7 +34,15 @@ public class WorkspaceDesktopApp extends Application {
         });
 
         Parent root = loader.load();
+        CalculatorController controller = loader.getController();
+
         Scene scene = new Scene(root);
+        scene.setOnKeyPressed(controller::handleKeyPressed);
+
+        URL cssLocation = getClass().getResource("/com/workspace/app/ui/atelier-noir.css");
+        if (cssLocation != null) {
+            scene.getStylesheets().add(cssLocation.toExternalForm());
+        }
 
         primaryStage.setTitle("Personal Workspace");
         primaryStage.setScene(scene);

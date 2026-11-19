@@ -6,4 +6,5 @@ import java.util.List;
 public interface CalculationHistoryRepository {
     void save(CalculationResult result);
     List<CalculationResult> findRecent(int limit);
+    void clear();
 }

@@ -10,16 +10,32 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
+import javafx.scene.input.Clipboard;
+import javafx.scene.input.ClipboardContent;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.VBox;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
 public class CalculatorController {
 
     private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss");
+    private static final DecimalFormat DISPLAY_FORMATTER;
+
+    static {
+        DecimalFormatSymbols symbols = new DecimalFormatSymbols(Locale.of("tr", "TR"));
+        symbols.setGroupingSeparator('.');
+        symbols.setDecimalSeparator(',');
+        DISPLAY_FORMATTER = new DecimalFormat("#,##0.##########", symbols);
+    }
 
     private final CalculatorService calculatorService;
     private final EventBus eventBus;
@@ -36,9 +52,11 @@ public class CalculatorController {
     @FXML
     private ListView<String> historyListView;
 
-    private StringBuilder currentInput = new StringBuilder("0");
+    private StringBuilder rawInput = new StringBuilder("0");
     private BigDecimal firstOperand = null;
     private String pendingOperator = null;
+    private String lastOperator = null;
+    private BigDecimal lastRightOperand = null;
     private boolean startNewInput = true;
 
     public CalculatorController(CalculatorService calculatorService, EventBus eventBus) {
@@ -50,39 +68,91 @@ public class CalculatorController {
     public void initialize() {
         expressionLabel.setText("");
         displayLabel.setText("0");
-
-        // Açılışta geçmiş katmanını gizle ve altındaki butonların tıklanmasını engellemesini önle
         setHistoryVisible(false);
 
-        historyListView.setStyle(
-                "-fx-control-inner-background: #1a1a1a; " +
-                        "-fx-background-color: #1a1a1a; " +
-                        "-fx-border-color: #2e2e2e; " +
-                        "-fx-font-size: 13px;"
-        );
-
-        // Varsa kayıtlı geçmişi yükle
         List<CalculationResult> pastCalculations = calculatorService.getRecentHistory(50);
         for (CalculationResult item : pastCalculations) {
             historyListView.getItems().add(formatHistoryRow(item));
         }
 
-        // Yeni işlem yapıldıkça EventBus üzerinden listeye canlı ekle
         eventBus.subscribe(CalculationPerformedEvent.class, event ->
                 historyListView.getItems().add(0, formatHistoryRow(event.result()))
         );
 
-        // Geçmişten bir satır seçildiğinde sonucu ekrana aktar ve geçmiş sayfasını kapat
         historyListView.setOnMouseClicked(event -> {
             String selected = historyListView.getSelectionModel().getSelectedItem();
             if (selected != null && selected.contains(" = ")) {
                 String resultPart = selected.substring(selected.lastIndexOf(" = ") + 3).trim();
-                currentInput = new StringBuilder(resultPart);
-                displayLabel.setText(resultPart);
+                BigDecimal parsed = parseFormattedText(resultPart);
+                setRawFromBigDecimal(parsed);
+                updateDisplayFromRaw();
                 startNewInput = true;
                 setHistoryVisible(false);
             }
         });
+    }
+
+    public void handleKeyPressed(KeyEvent event) {
+        if (event.getCode() == KeyCode.ESCAPE) {
+            if (historyOverlay.isVisible()) {
+                setHistoryVisible(false);
+            } else {
+                onAllClearClick();
+            }
+            event.consume();
+            return;
+        }
+
+        if (historyOverlay.isVisible()) {
+            return;
+        }
+
+        if (event.isControlDown() && event.getCode() == KeyCode.C) {
+            copyDisplayToClipboard();
+            event.consume();
+            return;
+        }
+
+        if (event.isControlDown() && event.getCode() == KeyCode.V) {
+            pasteFromClipboard();
+            event.consume();
+            return;
+        }
+
+        KeyCode code = event.getCode();
+        String text = event.getText();
+
+        if (code == KeyCode.ENTER || "=".equals(text)) {
+            onEqualsClick();
+            event.consume();
+        } else if (code == KeyCode.BACK_SPACE) {
+            onClearClick();
+            event.consume();
+        } else if (code == KeyCode.F9) {
+            onNegateClick();
+            event.consume();
+        } else if ("+".equals(text) || code == KeyCode.ADD) {
+            processOperator("+");
+            event.consume();
+        } else if ("-".equals(text) || code == KeyCode.SUBTRACT) {
+            processOperator("-");
+            event.consume();
+        } else if ("*".equals(text) || "x".equalsIgnoreCase(text) || code == KeyCode.MULTIPLY) {
+            processOperator("X");
+            event.consume();
+        } else if ("/".equals(text) || code == KeyCode.DIVIDE) {
+            processOperator("/");
+            event.consume();
+        } else if ("%".equals(text)) {
+            onPercentClick();
+            event.consume();
+        } else if (",".equals(text) || ".".equals(text) || code == KeyCode.DECIMAL) {
+            processDigit(",");
+            event.consume();
+        } else if (text != null && text.length() == 1 && Character.isDigit(text.charAt(0))) {
+            processDigit(text);
+            event.consume();
+        }
     }
 
     @FXML
@@ -95,6 +165,12 @@ public class CalculatorController {
         setHistoryVisible(false);
     }
 
+    @FXML
+    private void onClearHistoryClick() {
+        calculatorService.clearHistory();
+        historyListView.getItems().clear();
+    }
+
     private void setHistoryVisible(boolean visible) {
         historyOverlay.setVisible(visible);
         historyOverlay.setManaged(visible);
@@ -103,43 +179,52 @@ public class CalculatorController {
     @FXML
     private void onDigitClick(ActionEvent event) {
         String digit = ((Button) event.getSource()).getText();
+        processDigit(digit);
+    }
 
+    private void processDigit(String digit) {
         if (startNewInput) {
-            currentInput.setLength(0);
+            rawInput.setLength(0);
             if (",".equals(digit)) {
-                currentInput.append("0,");
+                rawInput.append("0.");
             } else {
-                currentInput.append(digit);
+                rawInput.append(digit);
             }
             startNewInput = false;
         } else {
             if (",".equals(digit)) {
-                if (currentInput.indexOf(",") == -1) {
-                    currentInput.append(",");
+                if (rawInput.indexOf(".") == -1) {
+                    rawInput.append(".");
                 }
             } else {
-                if ("0".equals(currentInput.toString())) {
-                    currentInput.setLength(0);
+                if ("0".equals(rawInput.toString())) {
+                    rawInput.setLength(0);
+                } else if ("-0".equals(rawInput.toString())) {
+                    rawInput.setLength(1);
                 }
-                currentInput.append(digit);
+                if (rawInput.length() < 16) {
+                    rawInput.append(digit);
+                }
             }
         }
-
-        displayLabel.setText(currentInput.toString());
+        updateDisplayFromRaw();
     }
 
     @FXML
     private void onOperatorClick(ActionEvent event) {
         String selectedOperator = ((Button) event.getSource()).getText();
-        BigDecimal currentValue = parseDisplay();
+        processOperator(selectedOperator);
+    }
+
+    private void processOperator(String selectedOperator) {
+        BigDecimal currentValue = parseRawInput();
 
         if (firstOperand != null && pendingOperator != null && !startNewInput) {
             try {
                 CalculationResult intermediate = executeCoreCalculation(firstOperand, pendingOperator, currentValue);
                 firstOperand = intermediate.result();
-                String formatted = formatForDisplay(firstOperand);
-                currentInput = new StringBuilder(formatted);
-                displayLabel.setText(formatted);
+                setRawFromBigDecimal(firstOperand);
+                updateDisplayFromRaw();
             } catch (ArithmeticException e) {
                 showError(e.getMessage());
                 return;
@@ -155,21 +240,33 @@ public class CalculatorController {
 
     @FXML
     private void onEqualsClick() {
-        if (firstOperand == null || pendingOperator == null) {
+        BigDecimal left;
+        String operator;
+        BigDecimal right;
+
+        if (firstOperand != null && pendingOperator != null) {
+            left = firstOperand;
+            operator = pendingOperator;
+            right = parseRawInput();
+            lastOperator = operator;
+            lastRightOperand = right;
+        } else if (lastOperator != null && lastRightOperand != null) {
+            left = parseRawInput();
+            operator = lastOperator;
+            right = lastRightOperand;
+        } else {
             return;
         }
 
-        BigDecimal secondOperand = parseDisplay();
         try {
-            CalculationResult response = executeCoreCalculation(firstOperand, pendingOperator, secondOperand);
+            CalculationResult response = executeCoreCalculation(left, operator, right);
 
             expressionLabel.setText(
-                    formatForDisplay(firstOperand) + " " + pendingOperator + " " + formatForDisplay(secondOperand) + " ="
+                    formatForDisplay(left) + " " + operator + " " + formatForDisplay(right) + " ="
             );
-            String formattedResult = formatForDisplay(response.result());
-            displayLabel.setText(formattedResult);
+            setRawFromBigDecimal(response.result());
+            updateDisplayFromRaw();
 
-            currentInput = new StringBuilder(formattedResult);
             firstOperand = null;
             pendingOperator = null;
             startNewInput = true;
@@ -180,41 +277,98 @@ public class CalculatorController {
 
     @FXML
     private void onPercentClick() {
-        BigDecimal currentValue = parseDisplay();
-        CalculationResult response = calculatorService.calculate(
-                new CalculationRequest(currentValue, "/", BigDecimal.valueOf(100))
-        );
-        String formatted = formatForDisplay(response.result());
-        currentInput = new StringBuilder(formatted);
-        displayLabel.setText(formatted);
-        startNewInput = true;
+        BigDecimal currentValue = parseRawInput();
+
+        if (firstOperand != null && pendingOperator != null) {
+            BigDecimal percentValue;
+            if ("+".equals(pendingOperator) || "-".equals(pendingOperator)) {
+                percentValue = firstOperand
+                        .multiply(currentValue)
+                        .divide(BigDecimal.valueOf(100), 10, RoundingMode.HALF_UP)
+                        .stripTrailingZeros();
+            } else {
+                percentValue = currentValue
+                        .divide(BigDecimal.valueOf(100), 10, RoundingMode.HALF_UP)
+                        .stripTrailingZeros();
+            }
+            setRawFromBigDecimal(percentValue);
+            updateDisplayFromRaw();
+            expressionLabel.setText(formatForDisplay(firstOperand) + " " + pendingOperator + " " + formatForDisplay(percentValue));
+            startNewInput = false;
+        } else {
+            CalculationResult response = calculatorService.calculate(
+                    new CalculationRequest(currentValue, "/", BigDecimal.valueOf(100))
+            );
+            expressionLabel.setText(formatForDisplay(currentValue) + " % =");
+            setRawFromBigDecimal(response.result());
+            updateDisplayFromRaw();
+            startNewInput = true;
+        }
+    }
+
+    @FXML
+    private void onNegateClick() {
+        BigDecimal current = parseRawInput();
+        if (current.compareTo(BigDecimal.ZERO) == 0) {
+            return;
+        }
+        setRawFromBigDecimal(current.negate());
+        updateDisplayFromRaw();
     }
 
     @FXML
     private void onClearClick() {
         if (startNewInput) {
-            currentInput = new StringBuilder("0");
+            rawInput = new StringBuilder("0");
             displayLabel.setText("0");
             return;
         }
 
-        if (currentInput.length() > 1) {
-            currentInput.deleteCharAt(currentInput.length() - 1);
+        if (rawInput.length() > 1) {
+            rawInput.deleteCharAt(rawInput.length() - 1);
+            if ("-".equals(rawInput.toString())) {
+                rawInput = new StringBuilder("0");
+                startNewInput = true;
+            }
         } else {
-            currentInput = new StringBuilder("0");
+            rawInput = new StringBuilder("0");
             startNewInput = true;
         }
-        displayLabel.setText(currentInput.toString());
+        updateDisplayFromRaw();
     }
 
     @FXML
     private void onAllClearClick() {
-        currentInput = new StringBuilder("0");
+        rawInput = new StringBuilder("0");
         firstOperand = null;
         pendingOperator = null;
+        lastOperator = null;
+        lastRightOperand = null;
         startNewInput = true;
         displayLabel.setText("0");
         expressionLabel.setText("");
+    }
+
+    private void copyDisplayToClipboard() {
+        ClipboardContent content = new ClipboardContent();
+        content.putString(displayLabel.getText());
+        Clipboard.getSystemClipboard().setContent(content);
+        expressionLabel.setText("Panoya kopyalandı");
+    }
+
+    private void pasteFromClipboard() {
+        String clipText = Clipboard.getSystemClipboard().getString();
+        if (clipText == null || clipText.isBlank()) {
+            return;
+        }
+        try {
+            BigDecimal pasted = parseFormattedText(clipText.trim());
+            setRawFromBigDecimal(pasted);
+            updateDisplayFromRaw();
+            startNewInput = false;
+        } catch (NumberFormatException ignored) {
+            // Sayısal olmayan pano içeriğini yoksay
+        }
     }
 
     private CalculationResult executeCoreCalculation(BigDecimal left, String uiOperator, BigDecimal right) {
@@ -224,29 +378,61 @@ public class CalculatorController {
 
     private String formatHistoryRow(CalculationResult item) {
         String dateTime = item.timestamp().format(DATE_TIME_FORMATTER);
-        String expr = item.formattedExpression().replace('*', 'X').replace('.', ',');
-        String cleanResult = formatForDisplay(item.result());
-        return dateTime + "  |  " + expr + " = " + cleanResult;
+        String[] parts = item.formattedExpression().split(" ");
+        String formattedExpr = item.formattedExpression();
+        if (parts.length == 3) {
+            String leftFormatted = formatForDisplay(new BigDecimal(parts[0]));
+            String opFormatted = "*".equals(parts[1]) ? "X" : parts[1];
+            String rightFormatted = formatForDisplay(new BigDecimal(parts[2]));
+            formattedExpr = leftFormatted + " " + opFormatted + " " + rightFormatted;
+        }
+        return dateTime + "  |  " + formattedExpr + " = " + formatForDisplay(item.result());
     }
 
-    private BigDecimal parseDisplay() {
-        String normalized = currentInput.toString().replace(',', '.');
+    private BigDecimal parseRawInput() {
+        String normalized = rawInput.toString();
         if (normalized.endsWith(".")) {
             normalized = normalized.substring(0, normalized.length() - 1);
+        }
+        if (normalized.isEmpty() || "-".equals(normalized)) {
+            return BigDecimal.ZERO;
         }
         return new BigDecimal(normalized);
     }
 
+    private BigDecimal parseFormattedText(String text) {
+        String cleaned = text.replace(".", "").replace(',', '.');
+        return new BigDecimal(cleaned);
+    }
+
+    private void setRawFromBigDecimal(BigDecimal number) {
+        rawInput = new StringBuilder(number.stripTrailingZeros().toPlainString());
+    }
+
+    private void updateDisplayFromRaw() {
+        String raw = rawInput.toString();
+        boolean endsWithDecimal = raw.endsWith(".");
+        BigDecimal value = parseRawInput();
+        String formatted = formatForDisplay(value);
+        displayLabel.setText(endsWithDecimal ? formatted + "," : formatted);
+    }
+
     private String formatForDisplay(BigDecimal number) {
-        return number.stripTrailingZeros().toPlainString().replace('.', ',');
+        BigDecimal clean = number.stripTrailingZeros();
+        if (clean.compareTo(BigDecimal.ZERO) == 0) {
+            return "0";
+        }
+        return DISPLAY_FORMATTER.format(clean);
     }
 
     private void showError(String message) {
         displayLabel.setText("Hata");
         expressionLabel.setText(message);
-        currentInput = new StringBuilder("0");
+        rawInput = new StringBuilder("0");
         firstOperand = null;
         pendingOperator = null;
+        lastOperator = null;
+        lastRightOperand = null;
         startNewInput = true;
     }
 }

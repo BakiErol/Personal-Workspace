@@ -30,4 +30,11 @@ public class InMemoryCalculationRepository implements CalculationHistoryReposito
         Collections.reverse(recent);
         return List.copyOf(recent);
     }
+
+    @Override
+    public void clear() {
+        storage.clear();
+    }
+
 }
+

@@ -57,6 +57,10 @@ public class CalculatorService {
         return repository.findRecent(limit);
     }
 
+    public void clearHistory() {
+        repository.clear();
+    }
+
     private String formatNumber(BigDecimal number) {
         return number.stripTrailingZeros().toPlainString();
     }

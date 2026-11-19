@@ -1,0 +1,179 @@
+/* ===== ATELIER NOIR & BRASS TEMA SİSTEMİ ===== */
+
+.root {
+    -fx-background-color: #0E0E12;
+    -fx-font-family: "Segoe UI", "Inter", sans-serif;
+}
+
+.calc-root {
+    -fx-background-color: #0E0E12;
+    -fx-padding: 18;
+    -fx-spacing: 12;
+}
+
+/* --- Üst Ekran & İfadeler --- */
+.display-expression {
+    -fx-text-fill: #8C877E;
+    -fx-font-size: 15px;
+    -fx-font-weight: normal;
+}
+
+.display-result {
+    -fx-text-fill: #EFECE6;
+    -fx-font-size: 42px;
+    -fx-font-weight: bold;
+    -fx-padding: 4 0 10 0;
+}
+
+.display-error {
+    -fx-text-fill: #C5A880;
+    -fx-font-size: 28px;
+}
+
+/* --- Ortak Tuş Temeli --- */
+.calc-btn {
+    -fx-background-radius: 12;
+    -fx-border-radius: 12;
+    -fx-border-width: 1;
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+
+/* 1. Rakam Tuşları (0-9, Virgül) */
+.btn-digit {
+    -fx-background-color: #16161B;
+    -fx-border-color: #272730;
+    -fx-text-fill: #EFECE6;
+}
+.btn-digit:hover {
+    -fx-background-color: #1F1F26;
+    -fx-border-color: #3A3A47;
+}
+.btn-digit:pressed {
+    -fx-background-color: #111115;
+}
+
+/* 2. Yardımcı Fonksiyon Tuşları (C, %) */
+.btn-utility {
+    -fx-background-color: #1B1B22;
+    -fx-border-color: #2C2C36;
+    -fx-text-fill: #C5A880;
+}
+.btn-utility:hover {
+    -fx-background-color: #24242E;
+    -fx-border-color: #C5A880;
+}
+.btn-utility:pressed {
+    -fx-background-color: #141419;
+}
+
+/* 3. Mat Adaçayı Vurgu Tuşu (AC) */
+.btn-sage {
+    -fx-background-color: #43634C;
+    -fx-border-color: #52785D;
+    -fx-text-fill: #EFECE6;
+}
+.btn-sage:hover {
+    -fx-background-color: #4E7358;
+}
+.btn-sage:pressed {
+    -fx-background-color: #36503D;
+}
+
+/* 4. Dört İşlem Operatörleri (/, X, -, +) */
+.btn-operator {
+    -fx-background-color: #C5A880;
+    -fx-border-color: #D4B994;
+    -fx-text-fill: #0E0E12;
+    -fx-font-size: 20px;
+}
+.btn-operator:hover {
+    -fx-background-color: #D3B892;
+}
+.btn-operator:pressed {
+    -fx-background-color: #B0936B;
+}
+
+/* 5. Eşittir Ana Aksiyon Tuşu (=) */
+.btn-equals {
+    -fx-background-color: #D4AF37;
+    -fx-border-color: #E3C14F;
+    -fx-text-fill: #0E0E12;
+    -fx-font-size: 22px;
+}
+.btn-equals:hover {
+    -fx-background-color: #E0BC46;
+}
+.btn-equals:pressed {
+    -fx-background-color: #BA9728;
+}
+
+/* --- Geçmiş Butonu & Üst Katman (Overlay) --- */
+.btn-history {
+    -fx-background-color: #16161B;
+    -fx-border-color: #272730;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-text-fill: #C5A880;
+    -fx-font-size: 12px;
+    -fx-padding: 5 12 5 12;
+    -fx-cursor: hand;
+}
+.btn-history:hover {
+    -fx-border-color: #C5A880;
+    -fx-background-color: #1D1D24;
+}
+
+.history-overlay {
+    -fx-background-color: #0E0E12;
+    -fx-border-color: #272730;
+    -fx-border-width: 1;
+    -fx-padding: 18;
+    -fx-spacing: 12;
+}
+
+.history-title {
+    -fx-text-fill: #EFECE6;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+}
+
+.history-list {
+    -fx-background-color: #16161B;
+    -fx-control-inner-background: #16161B;
+    -fx-border-color: #272730;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-padding: 4;
+}
+
+.history-list .list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: #EFECE6;
+    -fx-font-size: 13px;
+    -fx-padding: 10 12 10 12;
+    -fx-border-color: transparent transparent #22222A transparent;
+    -fx-border-width: 0 0 1 0;
+}
+
+.history-list .list-cell:filled:hover {
+    -fx-background-color: #1F1F26;
+    -fx-text-fill: #C5A880;
+    -fx-cursor: hand;
+}
+
+.history-list .list-cell:filled:selected {
+    -fx-background-color: #26231C;
+    -fx-text-fill: #D4AF37;
+}
+
+/* Minimalist Koyu Kaydırma Çubuğu */
+.history-list .scroll-bar:vertical {
+    -fx-background-color: transparent;
+    -fx-pref-width: 6;
+}
+.history-list .scroll-bar:vertical .thumb {
+    -fx-background-color: #2E2E38;
+    -fx-background-radius: 4;
+}
