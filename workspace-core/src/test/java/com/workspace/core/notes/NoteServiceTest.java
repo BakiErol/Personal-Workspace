@@ -247,4 +247,21 @@ class NoteServiceTest {
             return currentInstant;
         }
     }
+
+    @Test
+    void shouldEmptyAllTrashedNotesImmediatelyWithoutTouchingActiveNotes() {
+        NoteView activeNote = noteService.createNote(new CreateNoteRequest("Aktif Not", "Korunmalı"));
+        NoteView trash1 = noteService.createNote(new CreateNoteRequest("Çöp 1", "Silinecek 1"));
+        NoteView trash2 = noteService.createNote(new CreateNoteRequest("Çöp 2", "Silinecek 2"));
+
+        noteService.moveToTrash(trash1.id());
+        noteService.moveToTrash(trash2.id());
+
+        int deletedCount = noteService.emptyTrash();
+
+        assertEquals(2, deletedCount);
+        assertTrue(noteService.listTrashed().isEmpty());
+        assertEquals(List.of(activeNote.id()), noteService.listActive().stream().map(NoteView::id).toList());
+        assertEquals(2, deletedEvents.size());
+    }
 }

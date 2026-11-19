@@ -28,7 +28,7 @@
             <TextField fx:id="searchField" promptText="Ara... (başlık, içerik, #etiket)"
                        styleClass="notes-search-field" />
 
-            <HBox spacing="6.0">
+            <HBox alignment="CENTER_LEFT" spacing="6.0">
                 <fx:define>
                     <ToggleGroup fx:id="viewFilterGroup" />
                 </fx:define>
@@ -38,6 +38,9 @@
                               styleClass="filter-pill" text="Arşiv" toggleGroup="$viewFilterGroup" />
                 <ToggleButton fx:id="filterTrashBtn" mnemonicParsing="false" onAction="#onFilterChanged"
                               styleClass="filter-pill" text="Çöp" toggleGroup="$viewFilterGroup" />
+                <Region HBox.hgrow="ALWAYS" />
+                <Button fx:id="emptyTrashBtn" managed="false" mnemonicParsing="false" onAction="#onEmptyTrashClick"
+                        styleClass="btn-note-danger" text="Temizle" visible="false" />
             </HBox>
 
             <ListView fx:id="notesListView" styleClass="notes-list" VBox.vgrow="ALWAYS" />

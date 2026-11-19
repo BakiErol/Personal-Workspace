@@ -163,6 +163,19 @@ public class NoteService {
         return expiredNotes.size();
     }
 
+    public int emptyTrash() {
+        List<Note> trashedNotes = noteRepository.findAll().stream()
+                .filter(Note::isTrashed)
+                .toList();
+
+        for (Note note : trashedNotes) {
+            noteRepository.deleteById(note.id());
+            // Hemen üstteki purgeExpired() metodundaki NoteDeletedEvent imzasıyla aynı olmalı:
+            eventBus.publish(new NoteDeletedEvent(note.id().value(), LocalDateTime.now(clock)));
+        }
+        return trashedNotes.size();
+    }
+
     public List<NoteView> listActive() {
         return noteRepository.findAll().stream()
                 .filter(note -> !note.isArchived() && !note.isTrashed())

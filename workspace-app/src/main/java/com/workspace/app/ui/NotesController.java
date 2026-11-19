@@ -22,7 +22,6 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 
@@ -41,16 +40,19 @@ public class NotesController {
     private final NoteService noteService;
     private final EventBus eventBus;
     private final PauseTransition autosaveTimer = new PauseTransition(Duration.millis(650));
+    private final PauseTransition emptyTrashConfirmTimer = new PauseTransition(Duration.seconds(3));
 
     private UUID selectedNoteId;
     private String draftColorName = "DEFAULT";
     private boolean isPopulatingEditor = false;
     private boolean hasPendingChanges = false;
+    private boolean awaitingEmptyTrashConfirm = false;
 
     @FXML private TextField searchField;
     @FXML private ToggleButton filterActiveBtn;
     @FXML private ToggleButton filterArchivedBtn;
     @FXML private ToggleButton filterTrashBtn;
+    @FXML private Button emptyTrashBtn;
     @FXML private ListView<NoteView> notesListView;
 
     @FXML private Button pinButton;
@@ -76,6 +78,7 @@ public class NotesController {
     public void initialize() {
         setupListCellFactory();
         setupAutosave();
+        setupEmptyTrashConfirmTimer();
         setupSearchListener();
         setupSelectionListener();
         subscribeToDomainEvents();
@@ -92,6 +95,7 @@ public class NotesController {
         }
 
         if (event.getCode() == KeyCode.ESCAPE) {
+            resetEmptyTrashConfirmation();
             if (searchField.isFocused() || !searchField.getText().isEmpty()) {
                 searchField.clear();
                 notesListView.requestFocus();
@@ -107,6 +111,7 @@ public class NotesController {
     @FXML
     private void onNewNoteClick() {
         flushPendingAutosave();
+        resetEmptyTrashConfirmation();
         if (!filterActiveBtn.isSelected()) {
             filterActiveBtn.setSelected(true);
         }
@@ -121,7 +126,28 @@ public class NotesController {
     @FXML
     private void onFilterChanged() {
         flushPendingAutosave();
+        resetEmptyTrashConfirmation();
         refreshList(true);
+    }
+
+    @FXML
+    private void onEmptyTrashClick() {
+        if (!filterTrashBtn.isSelected() || notesListView.getItems().isEmpty()) {
+            return;
+        }
+
+        if (!awaitingEmptyTrashConfirm) {
+            awaitingEmptyTrashConfirm = true;
+            emptyTrashBtn.setText("Emin misin?");
+            emptyTrashConfirmTimer.playFromStart();
+            return;
+        }
+
+        resetEmptyTrashConfirmation();
+        int deletedCount = noteService.emptyTrash();
+        clearEditorForNewNote();
+        refreshList(false);
+        statusLabel.setText(deletedCount + " not kalıcı silindi");
     }
 
     @FXML
@@ -181,6 +207,18 @@ public class NotesController {
         }
     }
 
+    private void setupEmptyTrashConfirmTimer() {
+        emptyTrashConfirmTimer.setOnFinished(event -> resetEmptyTrashConfirmation());
+    }
+
+    private void resetEmptyTrashConfirmation() {
+        emptyTrashConfirmTimer.stop();
+        awaitingEmptyTrashConfirm = false;
+        if (emptyTrashBtn != null) {
+            emptyTrashBtn.setText("Temizle");
+        }
+    }
+
     private void setupAutosave() {
         autosaveTimer.setOnFinished(event -> saveCurrentEditorState());
 
@@ -229,6 +267,7 @@ public class NotesController {
     private void setupSearchListener() {
         searchField.textProperty().addListener((obs, oldQuery, newQuery) -> {
             flushPendingAutosave();
+            resetEmptyTrashConfirmation();
             refreshList(false);
         });
     }
@@ -277,17 +316,23 @@ public class NotesController {
 
     private void refreshList(boolean selectFirstIfEmpty) {
         String query = searchField.getText();
+        boolean isSearching = query != null && !query.isBlank();
+        boolean isTrashView = !isSearching && filterTrashBtn.isSelected();
         List<NoteView> items;
 
-        if (query != null && !query.isBlank()) {
+        if (isSearching) {
             items = noteService.search(query);
         } else if (filterArchivedBtn.isSelected()) {
             items = noteService.listArchived();
-        } else if (filterTrashBtn.isSelected()) {
+        } else if (isTrashView) {
             items = noteService.listTrashed();
         } else {
             items = noteService.listActive();
         }
+
+        emptyTrashBtn.setVisible(isTrashView);
+        emptyTrashBtn.setManaged(isTrashView);
+        emptyTrashBtn.setDisable(items.isEmpty());
 
         isPopulatingEditor = true;
         try {
