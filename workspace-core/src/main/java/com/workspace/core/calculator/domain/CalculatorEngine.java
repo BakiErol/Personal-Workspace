@@ -1,5 +1,7 @@
 package com.workspace.core.calculator.domain;
 
+import com.workspace.core.calculator.exception.CalculationException;
+
 import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.List;
@@ -29,7 +31,7 @@ public class CalculatorEngine {
     public BigDecimal evaluate(BigDecimal left, String symbol, BigDecimal right) {
         MathOperator operator = operators.get(symbol);
         if (operator == null) {
-            throw new IllegalArgumentException("Desteklenmeyen işlem operatörü: " + symbol);
+            throw new CalculationException("Desteklenmeyen işlem operatörü: " + symbol);
         }
         return operator.apply(left, right);
     }

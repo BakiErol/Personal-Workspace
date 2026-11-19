@@ -1,9 +1,10 @@
 package com.workspace.app.ui;
 
-import com.workspace.core.calculator.dto.CalculationRequest;
 import com.workspace.core.calculator.dto.CalculationResult;
+import com.workspace.core.calculator.dto.CalculatorDisplayState;
 import com.workspace.core.calculator.event.CalculationPerformedEvent;
 import com.workspace.core.calculator.service.CalculatorService;
+import com.workspace.core.calculator.service.CalculatorSession;
 import com.workspace.core.common.event.EventBus;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -17,27 +18,16 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.VBox;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 
 public class CalculatorController {
 
     private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss");
-    private static final DecimalFormat DISPLAY_FORMATTER;
-
-    static {
-        DecimalFormatSymbols symbols = new DecimalFormatSymbols(Locale.of("tr", "TR"));
-        symbols.setGroupingSeparator('.');
-        symbols.setDecimalSeparator(',');
-        DISPLAY_FORMATTER = new DecimalFormat("#,##0.##########", symbols);
-    }
 
     private final CalculatorService calculatorService;
+    private final CalculatorSession session;
     private final EventBus eventBus;
 
     @FXML
@@ -52,22 +42,15 @@ public class CalculatorController {
     @FXML
     private ListView<String> historyListView;
 
-    private StringBuilder rawInput = new StringBuilder("0");
-    private BigDecimal firstOperand = null;
-    private String pendingOperator = null;
-    private String lastOperator = null;
-    private BigDecimal lastRightOperand = null;
-    private boolean startNewInput = true;
-
-    public CalculatorController(CalculatorService calculatorService, EventBus eventBus) {
+    public CalculatorController(CalculatorService calculatorService, CalculatorSession session, EventBus eventBus) {
         this.calculatorService = Objects.requireNonNull(calculatorService, "CalculatorService null olamaz.");
+        this.session = Objects.requireNonNull(session, "CalculatorSession null olamaz.");
         this.eventBus = Objects.requireNonNull(eventBus, "EventBus null olamaz.");
     }
 
     @FXML
     public void initialize() {
-        expressionLabel.setText("");
-        displayLabel.setText("0");
+        render(session.currentState());
         setHistoryVisible(false);
 
         List<CalculationResult> pastCalculations = calculatorService.getRecentHistory(50);
@@ -84,9 +67,7 @@ public class CalculatorController {
             if (selected != null && selected.contains(" = ")) {
                 String resultPart = selected.substring(selected.lastIndexOf(" = ") + 3).trim();
                 BigDecimal parsed = parseFormattedText(resultPart);
-                setRawFromBigDecimal(parsed);
-                updateDisplayFromRaw();
-                startNewInput = true;
+                render(session.setValue(parsed, true));
                 setHistoryVisible(false);
             }
         });
@@ -132,25 +113,25 @@ public class CalculatorController {
             onNegateClick();
             event.consume();
         } else if ("+".equals(text) || code == KeyCode.ADD) {
-            processOperator("+");
+            render(session.pressOperator("+"));
             event.consume();
         } else if ("-".equals(text) || code == KeyCode.SUBTRACT) {
-            processOperator("-");
+            render(session.pressOperator("-"));
             event.consume();
         } else if ("*".equals(text) || "x".equalsIgnoreCase(text) || code == KeyCode.MULTIPLY) {
-            processOperator("X");
+            render(session.pressOperator("X"));
             event.consume();
         } else if ("/".equals(text) || code == KeyCode.DIVIDE) {
-            processOperator("/");
+            render(session.pressOperator("/"));
             event.consume();
         } else if ("%".equals(text)) {
             onPercentClick();
             event.consume();
         } else if (",".equals(text) || ".".equals(text) || code == KeyCode.DECIMAL) {
-            processDigit(",");
+            render(session.pressDigit(","));
             event.consume();
         } else if (text != null && text.length() == 1 && Character.isDigit(text.charAt(0))) {
-            processDigit(text);
+            render(session.pressDigit(text));
             event.consume();
         }
     }
@@ -171,182 +152,51 @@ public class CalculatorController {
         historyListView.getItems().clear();
     }
 
-    private void setHistoryVisible(boolean visible) {
-        historyOverlay.setVisible(visible);
-        historyOverlay.setManaged(visible);
-    }
-
     @FXML
     private void onDigitClick(ActionEvent event) {
         String digit = ((Button) event.getSource()).getText();
-        processDigit(digit);
-    }
-
-    private void processDigit(String digit) {
-        if (startNewInput) {
-            rawInput.setLength(0);
-            if (",".equals(digit)) {
-                rawInput.append("0.");
-            } else {
-                rawInput.append(digit);
-            }
-            startNewInput = false;
-        } else {
-            if (",".equals(digit)) {
-                if (rawInput.indexOf(".") == -1) {
-                    rawInput.append(".");
-                }
-            } else {
-                if ("0".equals(rawInput.toString())) {
-                    rawInput.setLength(0);
-                } else if ("-0".equals(rawInput.toString())) {
-                    rawInput.setLength(1);
-                }
-                if (rawInput.length() < 16) {
-                    rawInput.append(digit);
-                }
-            }
-        }
-        updateDisplayFromRaw();
+        render(session.pressDigit(digit));
     }
 
     @FXML
     private void onOperatorClick(ActionEvent event) {
         String selectedOperator = ((Button) event.getSource()).getText();
-        processOperator(selectedOperator);
-    }
-
-    private void processOperator(String selectedOperator) {
-        BigDecimal currentValue = parseRawInput();
-
-        if (firstOperand != null && pendingOperator != null && !startNewInput) {
-            try {
-                CalculationResult intermediate = executeCoreCalculation(firstOperand, pendingOperator, currentValue);
-                firstOperand = intermediate.result();
-                setRawFromBigDecimal(firstOperand);
-                updateDisplayFromRaw();
-            } catch (ArithmeticException e) {
-                showError(e.getMessage());
-                return;
-            }
-        } else {
-            firstOperand = currentValue;
-        }
-
-        pendingOperator = selectedOperator;
-        expressionLabel.setText(formatForDisplay(firstOperand) + " " + pendingOperator);
-        startNewInput = true;
+        render(session.pressOperator(selectedOperator));
     }
 
     @FXML
     private void onEqualsClick() {
-        BigDecimal left;
-        String operator;
-        BigDecimal right;
-
-        if (firstOperand != null && pendingOperator != null) {
-            left = firstOperand;
-            operator = pendingOperator;
-            right = parseRawInput();
-            lastOperator = operator;
-            lastRightOperand = right;
-        } else if (lastOperator != null && lastRightOperand != null) {
-            left = parseRawInput();
-            operator = lastOperator;
-            right = lastRightOperand;
-        } else {
-            return;
-        }
-
-        try {
-            CalculationResult response = executeCoreCalculation(left, operator, right);
-
-            expressionLabel.setText(
-                    formatForDisplay(left) + " " + operator + " " + formatForDisplay(right) + " ="
-            );
-            setRawFromBigDecimal(response.result());
-            updateDisplayFromRaw();
-
-            firstOperand = null;
-            pendingOperator = null;
-            startNewInput = true;
-        } catch (ArithmeticException e) {
-            showError(e.getMessage());
-        }
+        render(session.pressEquals());
     }
 
     @FXML
     private void onPercentClick() {
-        BigDecimal currentValue = parseRawInput();
-
-        if (firstOperand != null && pendingOperator != null) {
-            BigDecimal percentValue;
-            if ("+".equals(pendingOperator) || "-".equals(pendingOperator)) {
-                percentValue = firstOperand
-                        .multiply(currentValue)
-                        .divide(BigDecimal.valueOf(100), 10, RoundingMode.HALF_UP)
-                        .stripTrailingZeros();
-            } else {
-                percentValue = currentValue
-                        .divide(BigDecimal.valueOf(100), 10, RoundingMode.HALF_UP)
-                        .stripTrailingZeros();
-            }
-            setRawFromBigDecimal(percentValue);
-            updateDisplayFromRaw();
-            expressionLabel.setText(formatForDisplay(firstOperand) + " " + pendingOperator + " " + formatForDisplay(percentValue));
-            startNewInput = false;
-        } else {
-            CalculationResult response = calculatorService.calculate(
-                    new CalculationRequest(currentValue, "/", BigDecimal.valueOf(100))
-            );
-            expressionLabel.setText(formatForDisplay(currentValue) + " % =");
-            setRawFromBigDecimal(response.result());
-            updateDisplayFromRaw();
-            startNewInput = true;
-        }
+        render(session.pressPercent());
     }
 
     @FXML
     private void onNegateClick() {
-        BigDecimal current = parseRawInput();
-        if (current.compareTo(BigDecimal.ZERO) == 0) {
-            return;
-        }
-        setRawFromBigDecimal(current.negate());
-        updateDisplayFromRaw();
+        render(session.negate());
     }
 
     @FXML
     private void onClearClick() {
-        if (startNewInput) {
-            rawInput = new StringBuilder("0");
-            displayLabel.setText("0");
-            return;
-        }
-
-        if (rawInput.length() > 1) {
-            rawInput.deleteCharAt(rawInput.length() - 1);
-            if ("-".equals(rawInput.toString())) {
-                rawInput = new StringBuilder("0");
-                startNewInput = true;
-            }
-        } else {
-            rawInput = new StringBuilder("0");
-            startNewInput = true;
-        }
-        updateDisplayFromRaw();
+        render(session.backspace());
     }
 
     @FXML
     private void onAllClearClick() {
-        rawInput = new StringBuilder("0");
-        firstOperand = null;
-        pendingOperator = null;
-        lastOperator = null;
-        lastRightOperand = null;
-        startNewInput = true;
-        displayLabel.setText("0");
-        expressionLabel.setText("");
+        render(session.clearAll());
+    }
+
+    private void render(CalculatorDisplayState state) {
+        displayLabel.setText(state.displayText());
+        expressionLabel.setText(state.expressionText());
+    }
+
+    private void setHistoryVisible(boolean visible) {
+        historyOverlay.setVisible(visible);
+        historyOverlay.setManaged(visible);
     }
 
     private void copyDisplayToClipboard() {
@@ -363,17 +213,10 @@ public class CalculatorController {
         }
         try {
             BigDecimal pasted = parseFormattedText(clipText.trim());
-            setRawFromBigDecimal(pasted);
-            updateDisplayFromRaw();
-            startNewInput = false;
+            render(session.setValue(pasted, false));
         } catch (NumberFormatException ignored) {
             // Sayısal olmayan pano içeriğini yoksay
         }
-    }
-
-    private CalculationResult executeCoreCalculation(BigDecimal left, String uiOperator, BigDecimal right) {
-        String coreOperator = "X".equals(uiOperator) ? "*" : uiOperator;
-        return calculatorService.calculate(new CalculationRequest(left, coreOperator, right));
     }
 
     private String formatHistoryRow(CalculationResult item) {
@@ -381,58 +224,16 @@ public class CalculatorController {
         String[] parts = item.formattedExpression().split(" ");
         String formattedExpr = item.formattedExpression();
         if (parts.length == 3) {
-            String leftFormatted = formatForDisplay(new BigDecimal(parts[0]));
+            String leftFormatted = session.formatNumber(new BigDecimal(parts[0]));
             String opFormatted = "*".equals(parts[1]) ? "X" : parts[1];
-            String rightFormatted = formatForDisplay(new BigDecimal(parts[2]));
+            String rightFormatted = session.formatNumber(new BigDecimal(parts[2]));
             formattedExpr = leftFormatted + " " + opFormatted + " " + rightFormatted;
         }
-        return dateTime + "  |  " + formattedExpr + " = " + formatForDisplay(item.result());
-    }
-
-    private BigDecimal parseRawInput() {
-        String normalized = rawInput.toString();
-        if (normalized.endsWith(".")) {
-            normalized = normalized.substring(0, normalized.length() - 1);
-        }
-        if (normalized.isEmpty() || "-".equals(normalized)) {
-            return BigDecimal.ZERO;
-        }
-        return new BigDecimal(normalized);
+        return dateTime + "  |  " + formattedExpr + " = " + session.formatNumber(item.result());
     }
 
     private BigDecimal parseFormattedText(String text) {
         String cleaned = text.replace(".", "").replace(',', '.');
         return new BigDecimal(cleaned);
-    }
-
-    private void setRawFromBigDecimal(BigDecimal number) {
-        rawInput = new StringBuilder(number.stripTrailingZeros().toPlainString());
-    }
-
-    private void updateDisplayFromRaw() {
-        String raw = rawInput.toString();
-        boolean endsWithDecimal = raw.endsWith(".");
-        BigDecimal value = parseRawInput();
-        String formatted = formatForDisplay(value);
-        displayLabel.setText(endsWithDecimal ? formatted + "," : formatted);
-    }
-
-    private String formatForDisplay(BigDecimal number) {
-        BigDecimal clean = number.stripTrailingZeros();
-        if (clean.compareTo(BigDecimal.ZERO) == 0) {
-            return "0";
-        }
-        return DISPLAY_FORMATTER.format(clean);
-    }
-
-    private void showError(String message) {
-        displayLabel.setText("Hata");
-        expressionLabel.setText(message);
-        rawInput = new StringBuilder("0");
-        firstOperand = null;
-        pendingOperator = null;
-        lastOperator = null;
-        lastRightOperand = null;
-        startNewInput = true;
     }
 }

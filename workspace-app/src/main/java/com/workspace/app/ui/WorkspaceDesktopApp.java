@@ -4,6 +4,7 @@ import com.workspace.app.adapter.InMemoryCalculationRepository;
 import com.workspace.core.calculator.domain.CalculatorEngine;
 import com.workspace.core.calculator.port.CalculationHistoryRepository;
 import com.workspace.core.calculator.service.CalculatorService;
+import com.workspace.core.calculator.service.CalculatorSession;
 import com.workspace.core.common.event.EventBus;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
@@ -22,13 +23,14 @@ public class WorkspaceDesktopApp extends Application {
         CalculationHistoryRepository repository = new InMemoryCalculationRepository();
         CalculatorEngine engine = CalculatorEngine.withDefaultOperators();
         CalculatorService calculatorService = new CalculatorService(engine, repository, eventBus);
+        CalculatorSession calculatorSession = new CalculatorSession(calculatorService);
 
         URL fxmlLocation = getClass().getResource("/com/workspace/app/ui/calculator-view.fxml");
         FXMLLoader loader = new FXMLLoader(fxmlLocation);
 
         loader.setControllerFactory(controllerClass -> {
             if (controllerClass == CalculatorController.class) {
-                return new CalculatorController(calculatorService, eventBus);
+                return new CalculatorController(calculatorService, calculatorSession, eventBus);
             }
             throw new IllegalStateException("Tanımsız controller sınıfı: " + controllerClass.getName());
         });

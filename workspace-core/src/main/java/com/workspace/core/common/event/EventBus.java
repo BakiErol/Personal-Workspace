@@ -1,22 +1,22 @@
 package com.workspace.core.common.event;
 
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 
 public class EventBus {
 
-    private final Map<Class<? extends DomainEvent>, List<Consumer<DomainEvent>>> listeners = new HashMap<>();
+    private final Map<Class<? extends DomainEvent>, List<Consumer<DomainEvent>>> listeners = new ConcurrentHashMap<>();
 
     public <T extends DomainEvent> void subscribe(Class<T> eventType, Consumer<T> listener) {
         Objects.requireNonNull(eventType, "Event tipi null olamaz.");
         Objects.requireNonNull(listener, "Dinleyici (listener) null olamaz.");
 
         listeners
-                .computeIfAbsent(eventType, key -> new ArrayList<>())
+                .computeIfAbsent(eventType, key -> new CopyOnWriteArrayList<>())
                 .add(event -> listener.accept(eventType.cast(event)));
     }
 
@@ -25,7 +25,7 @@ public class EventBus {
 
         List<Consumer<DomainEvent>> eventListeners = listeners.get(event.getClass());
         if (eventListeners != null) {
-            for (Consumer<DomainEvent> listener : List.copyOf(eventListeners)) {
+            for (Consumer<DomainEvent> listener : eventListeners) {
                 listener.accept(event);
             }
         }

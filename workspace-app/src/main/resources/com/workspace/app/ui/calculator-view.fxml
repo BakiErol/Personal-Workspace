@@ -129,7 +129,7 @@
                         <String fx:value="calc-btn" />
                         <String fx:value="btn-operator" />
                      </styleClass></Button>
-                  <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#onDigitClick" prefHeight="46.0" prefWidth="132.0" text="0" GridPane.columnSpan="2" GridPane.rowIndex="4">
+                  <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#onDigitClick" prefHeight="50.0" prefWidth="66.0" text="0" GridPane.columnIndex="1" GridPane.rowIndex="4">
                      <styleClass>
                         <String fx:value="calc-btn" />
                         <String fx:value="btn-digit" />
@@ -144,6 +144,12 @@
                         <String fx:value="calc-btn" />
                         <String fx:value="btn-equals" />
                      </styleClass></Button>
+                  <Button mnemonicParsing="false" onAction="#onNegateClick" prefHeight="80.0" prefWidth="67.0" text="+/-" GridPane.rowIndex="4">
+                     <styleClass>
+                        <String fx:value="calc-btn" />
+                        <String fx:value="btn-digit" />
+                     </styleClass>
+                  </Button>
                </children>
             </GridPane>
          </children>

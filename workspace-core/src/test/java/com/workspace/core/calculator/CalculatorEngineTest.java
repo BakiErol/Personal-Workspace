@@ -2,6 +2,7 @@ package com.workspace.core.calculator;
 
 import com.workspace.core.calculator.domain.CalculatorEngine;
 import com.workspace.core.calculator.domain.MathOperator;
+import com.workspace.core.calculator.exception.CalculationException;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -22,24 +23,24 @@ class CalculatorEngineTest {
     }
 
     @Test
-    void shouldHandleRepeatingDecimalsWithoutArithmeticException() {
+    void shouldHandleRepeatingDecimalsWithoutRoundingError() {
         BigDecimal result = engine.evaluate(new BigDecimal("10"), "/", new BigDecimal("3"));
         assertEquals(new BigDecimal("3.3333333333"), result);
     }
 
     @Test
-    void shouldThrowExceptionWhenDividingByZero() {
-        ArithmeticException ex = assertThrows(
-                ArithmeticException.class,
+    void shouldThrowCalculationExceptionWhenDividingByZero() {
+        CalculationException ex = assertThrows(
+                CalculationException.class,
                 () -> engine.evaluate(new BigDecimal("42"), "/", BigDecimal.ZERO)
         );
         assertEquals("Sıfıra bölme yapılamaz.", ex.getMessage());
     }
 
     @Test
-    void shouldThrowExceptionForUnsupportedOperator() {
+    void shouldThrowCalculationExceptionForUnsupportedOperator() {
         assertThrows(
-                IllegalArgumentException.class,
+                CalculationException.class,
                 () -> engine.evaluate(BigDecimal.ONE, "^", BigDecimal.TEN)
         );
     }

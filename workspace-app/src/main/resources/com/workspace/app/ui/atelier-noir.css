@@ -170,7 +170,178 @@
 
 /* Minimalist Koyu Kaydırma Çubuğu */
 .history-list .scroll-bar:vertical {
-    -fx-background-color: transparent;
+    -fx-background-color: transparent;/* ===== ATELIER NOIR & BRASS — TEK KAYNAK TEMA TOKENLARI ===== */
+                                      .root {
+                                          -bg-canvas: #0B0B0F;       /* Zemin */
+                                          -bg-surface: #16161E;      /* Kart & Rakam tuşu */
+                                          -bg-surface-alt: #1D1D27;  /* Yardımcı tuş & Hover */
+                                          -border-subtle: #282834;   /* İnce çerçeve */
+                                          -text-primary: #F4F1EA;    /* Ana metin */
+                                          -text-secondary: #9E9B95;  /* İkincil metin */
+                                          -accent-gold: #D4AF37;     /* Prestijli altın (=) */
+                                          -accent-brass: #C5A880;    /* Şampanya pirinç (Operatörler & Geçmiş vurgusu) */
+                                          -accent-sage: #43634C;     /* Doğal mat adaçayı (AC) */
+
+                                          -fx-background-color: -bg-canvas;
+                                          -fx-font-family: "Segoe UI", "Inter", sans-serif;
+                                      }
+
+                                      .calc-root {
+                                          -fx-background-color: -bg-canvas;
+                                          -fx-padding: 18;
+                                          -fx-spacing: 12;
+                                      }
+
+                                      .display-expression {
+                                          -fx-text-fill: -text-secondary;
+                                          -fx-font-size: 15px;
+                                      }
+
+                                      .display-result {
+                                          -fx-text-fill: -text-primary;
+                                          -fx-font-size: 42px;
+                                          -fx-font-weight: bold;
+                                          -fx-padding: 4 0 10 0;
+                                      }
+
+                                      .calc-btn {
+                                          -fx-background-radius: 12;
+                                          -fx-border-radius: 12;
+                                          -fx-border-width: 1;
+                                          -fx-font-size: 18px;
+                                          -fx-font-weight: bold;
+                                          -fx-cursor: hand;
+                                      }
+
+                                      .btn-digit {
+                                          -fx-background-color: -bg-surface;
+                                          -fx-border-color: -border-subtle;
+                                          -fx-text-fill: -text-primary;
+                                      }
+                                      .btn-digit:hover {
+                                          -fx-background-color: -bg-surface-alt;
+                                          -fx-border-color: #3A3A4A;
+                                      }
+                                      .btn-digit:pressed {
+                                          -fx-background-color: -bg-canvas;
+                                      }
+
+                                      .btn-utility {
+                                          -fx-background-color: -bg-surface-alt;
+                                          -fx-border-color: -border-subtle;
+                                          -fx-text-fill: -accent-brass;
+                                      }
+                                      .btn-utility:hover {
+                                          -fx-border-color: -accent-brass;
+                                      }
+                                      .btn-utility:pressed {
+                                          -fx-background-color: -bg-surface;
+                                      }
+
+                                      .btn-sage {
+                                          -fx-background-color: -accent-sage;
+                                          -fx-border-color: #52785D;
+                                          -fx-text-fill: -text-primary;
+                                      }
+                                      .btn-sage:hover {
+                                          -fx-background-color: #4E7358;
+                                      }
+                                      .btn-sage:pressed {
+                                          -fx-background-color: #36503D;
+                                      }
+
+                                      .btn-operator {
+                                          -fx-background-color: -accent-brass;
+                                          -fx-border-color: #D4B994;
+                                          -fx-text-fill: -bg-canvas;
+                                          -fx-font-size: 20px;
+                                      }
+                                      .btn-operator:hover {
+                                          -fx-background-color: #D3B892;
+                                      }
+                                      .btn-operator:pressed {
+                                          -fx-background-color: #B0936B;
+                                      }
+
+                                      .btn-equals {
+                                          -fx-background-color: -accent-gold;
+                                          -fx-border-color: #E3C14F;
+                                          -fx-text-fill: -bg-canvas;
+                                          -fx-font-size: 22px;
+                                      }
+                                      .btn-equals:hover {
+                                          -fx-background-color: #E0BC46;
+                                      }
+                                      .btn-equals:pressed {
+                                          -fx-background-color: #BA9728;
+                                      }
+
+                                      .btn-history {
+                                          -fx-background-color: -bg-surface;
+                                          -fx-border-color: -border-subtle;
+                                          -fx-border-radius: 8;
+                                          -fx-background-radius: 8;
+                                          -fx-text-fill: -accent-brass;
+                                          -fx-font-size: 12px;
+                                          -fx-padding: 5 12 5 12;
+                                          -fx-cursor: hand;
+                                      }
+                                      .btn-history:hover {
+                                          -fx-border-color: -accent-brass;
+                                          -fx-background-color: -bg-surface-alt;
+                                      }
+
+                                      .history-overlay {
+                                          -fx-background-color: -bg-canvas;
+                                          -fx-border-color: -border-subtle;
+                                          -fx-border-width: 1;
+                                          -fx-padding: 18;
+                                          -fx-spacing: 12;
+                                      }
+
+                                      .history-title {
+                                          -fx-text-fill: -text-primary;
+                                          -fx-font-size: 16px;
+                                          -fx-font-weight: bold;
+                                      }
+
+                                      .history-list {
+                                          -fx-background-color: -bg-surface;
+                                          -fx-control-inner-background: -bg-surface;
+                                          -fx-border-color: -border-subtle;
+                                          -fx-border-radius: 10;
+                                          -fx-background-radius: 10;
+                                          -fx-padding: 4;
+                                      }
+
+                                      .history-list .list-cell {
+                                          -fx-background-color: transparent;
+                                          -fx-text-fill: -text-primary;
+                                          -fx-font-size: 13px;
+                                          -fx-padding: 10 12 10 12;
+                                          -fx-border-color: transparent transparent #22222C transparent;
+                                          -fx-border-width: 0 0 1 0;
+                                      }
+
+                                      .history-list .list-cell:filled:hover {
+                                          -fx-background-color: -bg-surface-alt;
+                                          -fx-text-fill: -accent-brass;
+                                          -fx-cursor: hand;
+                                      }
+
+                                      .history-list .list-cell:filled:selected {
+                                          -fx-background-color: #26231C;
+                                          -fx-text-fill: -accent-gold;
+                                      }
+
+                                      .history-list .scroll-bar:vertical {
+                                          -fx-background-color: transparent;
+                                          -fx-pref-width: 6;
+                                      }
+                                      .history-list .scroll-bar:vertical .thumb {
+                                          -fx-background-color: #2E2E3A;
+                                          -fx-background-radius: 4;
+                                      }
     -fx-pref-width: 6;
 }
 .history-list .scroll-bar:vertical .thumb {
