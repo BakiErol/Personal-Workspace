@@ -6,8 +6,8 @@ import com.workspace.core.calculator.dto.CalculationResult;
 import com.workspace.core.calculator.event.CalculationPerformedEvent;
 import com.workspace.core.calculator.port.CalculationHistoryRepository;
 import com.workspace.core.common.event.EventBus;
-
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
@@ -17,15 +17,26 @@ public class CalculatorService {
     private final CalculatorEngine engine;
     private final CalculationHistoryRepository repository;
     private final EventBus eventBus;
+    private final Clock clock;
+
+    public CalculatorService(
+            CalculatorEngine engine,
+            CalculationHistoryRepository repository,
+            EventBus eventBus,
+            Clock clock
+    ) {
+        this.engine = Objects.requireNonNull(engine, "CalculatorEngine null olamaz.");
+        this.repository = Objects.requireNonNull(repository, "Repository null olamaz.");
+        this.eventBus = Objects.requireNonNull(eventBus, "EventBus null olamaz.");
+        this.clock = Objects.requireNonNull(clock, "Clock null olamaz.");
+    }
 
     public CalculatorService(
             CalculatorEngine engine,
             CalculationHistoryRepository repository,
             EventBus eventBus
     ) {
-        this.engine = Objects.requireNonNull(engine, "CalculatorEngine null olamaz.");
-        this.repository = Objects.requireNonNull(repository, "Repository null olamaz.");
-        this.eventBus = Objects.requireNonNull(eventBus, "EventBus null olamaz.");
+        this(engine, repository, eventBus, Clock.systemDefaultZone());
     }
 
     public CalculationResult calculate(CalculationRequest request) {
@@ -38,10 +49,10 @@ public class CalculatorService {
         );
 
         String expression = formatNumber(request.leftOperand())
-                + " " + request.operatorSymbol() + " "
-                + formatNumber(request.rightOperand());
+                + " " + request.operatorSymbol()
+                + " " + formatNumber(request.rightOperand());
 
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(clock);
         CalculationResult result = new CalculationResult(expression, evaluated, now);
 
         repository.save(result);

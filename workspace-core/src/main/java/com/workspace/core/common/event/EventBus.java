@@ -6,8 +6,12 @@ import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public class EventBus {
+
+    private static final Logger LOGGER = Logger.getLogger(EventBus.class.getName());
 
     private final Map<Class<? extends DomainEvent>, List<Consumer<DomainEvent>>> listeners = new ConcurrentHashMap<>();
 
@@ -29,7 +33,7 @@ public class EventBus {
                 try {
                     listener.accept(event);
                 } catch (RuntimeException ex) {
-                    System.err.println("[EventBus] Dinleyici hatası yoksayıldı: " + ex.getMessage());
+                    LOGGER.log(Level.WARNING, "Dinleyici hatası yoksayıldı: " + ex.getMessage(), ex);
                 }
             }
         }

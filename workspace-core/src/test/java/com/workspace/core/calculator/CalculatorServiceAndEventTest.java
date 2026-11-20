@@ -11,6 +11,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -20,12 +24,17 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class CalculatorServiceAndEventTest {
 
+    private static final ZoneId ZONE = ZoneId.of("Europe/Istanbul");
+    private static final Instant FIXED_INSTANT = Instant.parse("2026-11-20T08:00:00Z");
+
     private EventBus eventBus;
     private CalculatorService service;
 
     @BeforeEach
-    void setUp() {
+    void setup() {
         eventBus = new EventBus();
+        Clock fixedClock = Clock.fixed(FIXED_INSTANT, ZONE);
+
         CalculationHistoryRepository fakeRepo = new CalculationHistoryRepository() {
             private final List<CalculationResult> items = new ArrayList<>();
 
@@ -48,11 +57,11 @@ class CalculatorServiceAndEventTest {
             }
         };
 
-        service = new CalculatorService(CalculatorEngine.withDefaultOperators(), fakeRepo, eventBus);
+        service = new CalculatorService(CalculatorEngine.withDefaultOperators(), fakeRepo, eventBus, fixedClock);
     }
 
     @Test
-    void shouldCalculateSaveToHistoryAndPublishEvent() {
+    void shouldCalculateSaveToHistoryAndPublishEventWithInjectedClock() {
         AtomicReference<CalculationPerformedEvent> receivedEvent = new AtomicReference<>();
         eventBus.subscribe(CalculationPerformedEvent.class, receivedEvent::set);
 
@@ -60,11 +69,14 @@ class CalculatorServiceAndEventTest {
                 new CalculationRequest(new BigDecimal("12"), "*", new BigDecimal("5"))
         );
 
+        LocalDateTime expectedTimestamp = LocalDateTime.ofInstant(FIXED_INSTANT, ZONE);
         assertEquals(new BigDecimal("60"), result.result());
         assertEquals("12 * 5", result.formattedExpression());
+        assertEquals(expectedTimestamp, result.timestamp());
         assertEquals(1, service.getRecentHistory(10).size());
         assertNotNull(receivedEvent.get());
         assertEquals(result, receivedEvent.get().result());
+        assertEquals(expectedTimestamp, receivedEvent.get().occurredAt());
     }
 
     @Test
