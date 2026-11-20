@@ -25,6 +25,14 @@ public class InMemoryNoteRepository implements NoteRepository {
     public static InMemoryNoteRepository withDemoSeed(Clock clock) {
         Objects.requireNonNull(clock, "Clock null olamaz.");
         InMemoryNoteRepository repository = new InMemoryNoteRepository();
+        populateDemoSeed(repository, clock);
+        return repository;
+    }
+
+    public static void populateDemoSeed(NoteRepository repository, Clock clock) {
+        Objects.requireNonNull(repository, "NoteRepository null olamaz.");
+        Objects.requireNonNull(clock, "Clock null olamaz.");
+
         LocalDateTime baseTime = LocalDateTime.now(clock);
 
         Note welcomeNote = Note.createNew(
@@ -37,7 +45,7 @@ public class InMemoryNoteRepository implements NoteRepository {
         welcomeNote.pin(baseTime.minusHours(2));
 
         Note untitledQuickNote = Note.createNew(
-                "",
+                null,
                 "Aylık bütçe kontrolü: 12.500 + 18% KDV hesabı yapılacak #finans #hesap",
                 NoteColor.SAGE,
                 baseTime.minusHours(1)
@@ -53,7 +61,6 @@ public class InMemoryNoteRepository implements NoteRepository {
         repository.save(welcomeNote);
         repository.save(untitledQuickNote);
         repository.save(architectureNote);
-        return repository;
     }
 
     @Override

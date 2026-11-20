@@ -2,6 +2,7 @@ package com.workspace.app.ui;
 
 import com.workspace.app.adapter.InMemoryCalculationRepository;
 import com.workspace.app.adapter.InMemoryNoteRepository;
+import com.workspace.app.adapter.JsonNoteRepository;
 import com.workspace.core.calculator.domain.AdditionOperator;
 import com.workspace.core.calculator.domain.CalculatorEngine;
 import com.workspace.core.calculator.domain.DivisionOperator;
@@ -34,30 +35,41 @@ import javafx.stage.Stage;
 
 import java.io.IOException;
 import java.net.URL;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Clock;
 import java.util.List;
 
 public class WorkspaceDesktopApp extends Application {
 
     @Override
     public void start(Stage primaryStage) throws IOException {
+        Clock clock = Clock.systemDefaultZone();
         EventBus eventBus = new EventBus();
 
-        // Notlar Modülü Bağımlılıkları
-        NoteRepository noteRepository = InMemoryNoteRepository.withDemoSeed();
-        NoteService noteService = new NoteService(noteRepository, eventBus);
+        // Notlar Modülü Bağımlılıkları (JSON kalıcı depolama + ilk kurulum demo verisi + çöp temizliği)
+        Path notesStoragePath = JsonNoteRepository.defaultStoragePath();
+        boolean isFirstRun = Files.notExists(notesStoragePath);
+        NoteRepository noteRepository = new JsonNoteRepository(notesStoragePath);
+        if (isFirstRun) {
+            InMemoryNoteRepository.populateDemoSeed(noteRepository, clock);
+        }
+        NoteService noteService = new NoteService(noteRepository, eventBus, clock);
+        noteService.purgeExpired();
 
         // Hesap Makinesi Modülü Bağımlılıkları
         CalculatorEngine calculatorEngine = new CalculatorEngine(List.of(
                 new AdditionOperator(),
-                new SubtractionOperator(),
                 new MultiplicationOperator(),
+                new SubtractionOperator(),
                 new DivisionOperator()
         ));
         CalculationHistoryRepository calculationRepository = new InMemoryCalculationRepository();
         CalculatorService calculatorService = new CalculatorService(
                 calculatorEngine,
                 calculationRepository,
-                eventBus
+                eventBus,
+                clock
         );
         CalculatorSession calculatorSession = new CalculatorSession(calculatorService);
 
@@ -145,7 +157,7 @@ public class WorkspaceDesktopApp extends Application {
             scene.getStylesheets().add(cssLocation.toExternalForm());
         }
 
-        primaryStage.setTitle("Personal Workspace — Atelier Noir & Brass");
+        primaryStage.setTitle("Personal Workspace - Atelier Noir & Brass");
         primaryStage.setScene(scene);
         primaryStage.show();
     }

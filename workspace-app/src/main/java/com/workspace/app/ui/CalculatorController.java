@@ -12,6 +12,7 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
+import javafx.scene.control.Tooltip;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.KeyCode;
@@ -27,6 +28,7 @@ import java.util.function.Consumer;
 public class CalculatorController {
 
     private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss");
+    private static final String ERROR_EXPRESSION_CLASS = "display-expression-error";
 
     private final CalculatorService calculatorService;
     private final CalculatorSession session;
@@ -148,15 +150,16 @@ public class CalculatorController {
         if (result == null || result.isBlank() || "Hata".equalsIgnoreCase(result)) {
             return;
         }
+
         String expr = expressionLabel.getText();
         boolean hasValidExpr = expr != null
                 && !expr.isBlank()
                 && !"Panoya kopyalandı".equals(expr)
                 && !"Nota aktarıldı".equals(expr);
 
-        String payload = hasValidExpr ? expr + " = " + result : result;
+        String payload = hasValidExpr ? expr + " " + result : result;
         onSendToNote.accept(payload);
-        expressionLabel.setText("Nota aktarıldı");
+        setExpressionMessage("Nota aktarıldı", false);
     }
 
     @FXML
@@ -214,7 +217,16 @@ public class CalculatorController {
 
     private void render(CalculatorDisplayState state) {
         displayLabel.setText(state.displayText());
-        expressionLabel.setText(state.expressionText());
+        setExpressionMessage(state.expressionText(), state.error());
+    }
+
+    private void setExpressionMessage(String message, boolean isError) {
+        expressionLabel.setText(message);
+        expressionLabel.getStyleClass().remove(ERROR_EXPRESSION_CLASS);
+        if (isError) {
+            expressionLabel.getStyleClass().add(ERROR_EXPRESSION_CLASS);
+        }
+        expressionLabel.setTooltip((message == null || message.isBlank()) ? null : new Tooltip(message));
     }
 
     private void setHistoryVisible(boolean visible) {
@@ -226,7 +238,7 @@ public class CalculatorController {
         ClipboardContent content = new ClipboardContent();
         content.putString(displayLabel.getText());
         Clipboard.getSystemClipboard().setContent(content);
-        expressionLabel.setText("Panoya kopyalandı");
+        setExpressionMessage("Panoya kopyalandı", false);
     }
 
     private void pasteFromClipboard() {

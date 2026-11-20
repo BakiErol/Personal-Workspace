@@ -1,14 +1,15 @@
 /* ===== ATELIER NOIR & BRASS — TEK KAYNAK TEMA TOKENLARI ===== */
 .root {
-    -bg-canvas: #0B0B0F;       /* Zemin */
-    -bg-surface: #16161E;      /* Kart & Rakam tuşu */
-    -bg-surface-alt: #1D1D27;  /* Yardımcı tuş & Hover */
-    -border-subtle: #282834;   /* İnce çerçeve */
-    -text-primary: #F4F1EA;    /* Ana metin */
-    -text-secondary: #9E9B95;  /* İkincil metin */
-    -accent-gold: #D4AF37;     /* Prestijli altın (=) */
-    -accent-brass: #C5A880;    /* Şampanya pirinç (Operatörler & Vurgu) */
-    -accent-sage: #43634C;     /* Doğal mat adaçayı */
+    -bg-canvas: #0B0B0F;          /* Zemin */
+    -bg-surface: #16161E;         /* Kart & Rakam tuşu */
+    -bg-surface-alt: #1D1D27;     /* Yardımcı tuş & Hover */
+    -border-subtle: #282834;      /* İnce çerçeve */
+    -text-primary: #F4F1EA;       /* Ana metin */
+    -text-secondary: #9E9B95;     /* İkincil metin */
+    -text-error: #C4624B;         /* Oxidized Rust — Hata mesajı metni */
+    -accent-gold: #D4AF37;        /* Prestijli altın (=) */
+    -accent-brass: #C5A880;       /* Şampanya pirinç (Operatörler & Vurgu) */
+    -accent-sage: #43634C;        /* Doğal mat adaçayı */
 
     /* Not Kartı Renk Tokenları (NoteColor enum ile birebir uyumlu) */
     -note-default: #16161E;
@@ -30,7 +31,11 @@
 
 .display-expression {
     -fx-text-fill: -text-secondary;
-    -fx-font-size: 15px;
+    -fx-font-size: 13px;
+}
+
+.display-expression-error {
+    -fx-text-fill: -text-error;
 }
 
 .display-result {
@@ -54,10 +59,12 @@
     -fx-border-color: -border-subtle;
     -fx-text-fill: -text-primary;
 }
+
 .btn-digit:hover {
     -fx-background-color: -bg-surface-alt;
     -fx-border-color: #3A3A4A;
 }
+
 .btn-digit:pressed {
     -fx-background-color: -bg-canvas;
 }
@@ -67,9 +74,11 @@
     -fx-border-color: -border-subtle;
     -fx-text-fill: -accent-brass;
 }
+
 .btn-utility:hover {
     -fx-border-color: -accent-brass;
 }
+
 .btn-utility:pressed {
     -fx-background-color: -bg-surface;
 }
@@ -79,9 +88,11 @@
     -fx-border-color: #52785D;
     -fx-text-fill: -text-primary;
 }
+
 .btn-sage:hover {
     -fx-background-color: #4E7358;
 }
+
 .btn-sage:pressed {
     -fx-background-color: #36503D;
 }
@@ -92,9 +103,11 @@
     -fx-text-fill: -bg-canvas;
     -fx-font-size: 20px;
 }
+
 .btn-operator:hover {
     -fx-background-color: #D3B892;
 }
+
 .btn-operator:pressed {
     -fx-background-color: #B0936B;
 }
@@ -105,9 +118,11 @@
     -fx-text-fill: -bg-canvas;
     -fx-font-size: 22px;
 }
+
 .btn-equals:hover {
     -fx-background-color: #E0BC46;
 }
+
 .btn-equals:pressed {
     -fx-background-color: #BA9728;
 }
@@ -122,6 +137,7 @@
     -fx-padding: 5 12 5 12;
     -fx-cursor: hand;
 }
+
 .btn-history:hover {
     -fx-border-color: -accent-brass;
     -fx-background-color: -bg-surface-alt;
@@ -199,6 +215,7 @@
     -fx-padding: 6 12 6 12;
     -fx-cursor: hand;
 }
+
 .btn-brass-primary:hover {
     -fx-background-color: #D3B892;
 }
@@ -213,6 +230,7 @@
     -fx-font-size: 13px;
     -fx-padding: 8 10 8 10;
 }
+
 .notes-search-field:focused {
     -fx-border-color: -accent-brass;
 }
@@ -227,6 +245,7 @@
     -fx-padding: 4 10 4 10;
     -fx-cursor: hand;
 }
+
 .filter-pill:selected {
     -fx-background-color: -accent-brass;
     -fx-border-color: -accent-brass;
@@ -260,15 +279,16 @@
     -fx-padding: 10 12 10 12;
     -fx-cursor: hand;
 }
+
 .note-card:hover {
     -fx-background-color: -bg-surface-alt;
 }
 
 .note-card-default { -fx-border-color: -border-subtle -border-subtle -border-subtle -border-subtle; }
-.note-card-brass   { -fx-border-color: -border-subtle -border-subtle -border-subtle -note-brass; }
-.note-card-sage    { -fx-border-color: -border-subtle -border-subtle -border-subtle -note-sage; }
-.note-card-rust    { -fx-border-color: -border-subtle -border-subtle -border-subtle -note-rust; }
-.note-card-slate   { -fx-border-color: -border-subtle -border-subtle -border-subtle -note-slate; }
+.note-card-brass { -fx-border-color: -border-subtle -border-subtle -border-subtle -note-brass; }
+.note-card-sage { -fx-border-color: -border-subtle -border-subtle -border-subtle -note-sage; }
+.note-card-rust { -fx-border-color: -border-subtle -border-subtle -border-subtle -note-rust; }
+.note-card-slate { -fx-border-color: -border-subtle -border-subtle -border-subtle -note-slate; }
 
 .note-card-title {
     -fx-text-fill: -text-primary;
@@ -310,6 +330,7 @@
     -fx-padding: 5 10 5 10;
     -fx-cursor: hand;
 }
+
 .btn-note-action:hover {
     -fx-border-color: -accent-brass;
     -fx-text-fill: -accent-brass;
@@ -337,6 +358,7 @@
     -fx-padding: 5 10 5 10;
     -fx-cursor: hand;
 }
+
 .btn-note-danger:hover {
     -fx-border-color: -note-rust;
     -fx-background-color: #241816;
@@ -353,15 +375,17 @@
     -fx-border-width: 1.5;
     -fx-cursor: hand;
 }
+
 .color-swatch-selected {
     -fx-border-color: -text-primary;
     -fx-border-width: 2;
 }
+
 .swatch-default { -fx-background-color: -note-default; }
-.swatch-brass   { -fx-background-color: -note-brass; }
-.swatch-sage    { -fx-background-color: -note-sage; }
-.swatch-rust    { -fx-background-color: -note-rust; }
-.swatch-slate   { -fx-background-color: -note-slate; }
+.swatch-brass { -fx-background-color: -note-brass; }
+.swatch-sage { -fx-background-color: -note-sage; }
+.swatch-rust { -fx-background-color: -note-rust; }
+.swatch-slate { -fx-background-color: -note-slate; }
 
 .autosave-status {
     -fx-text-fill: -text-secondary;
@@ -379,6 +403,7 @@
     -fx-font-weight: bold;
     -fx-padding: 6 0 8 0;
 }
+
 .note-title-input:focused {
     -fx-border-color: transparent transparent -accent-brass transparent;
 }
@@ -399,6 +424,7 @@
     -fx-font-size: 14px;
     -fx-padding: 12;
 }
+
 .note-content-input:focused {
     -fx-border-color: -accent-brass;
 }
@@ -407,6 +433,7 @@
     -fx-background-color: transparent;
     -fx-pref-width: 6;
 }
+
 .scroll-bar:vertical .thumb {
     -fx-background-color: #2E2E3A;
     -fx-background-radius: 4;
