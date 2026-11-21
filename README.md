@@ -1,5 +1,7 @@
 ﻿# Personal Workspace (Life OS)
 
+[![CI](https://github.com/BakiErol/Personal-Workspace/actions/workflows/ci.yml/badge.svg)](https://github.com/BakiErol/Personal-Workspace/actions/workflows/ci.yml)
+
 Java 21 ve JavaFX 21 ile geliştirilen; günlük planlama, not alma ve kişisel araçları **Hexagonal Architecture (Ports & Adapters)** prensipleriyle tek bir masaüstü uygulamasında birleştiren modüler çalışma alanı.
 
 ## Mevcut Modüller
