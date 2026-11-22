@@ -1,4 +1,4 @@
-﻿# ADR 001: Hexagonal Mimari (Ports & Adapters)
+# ADR 001: Hexagonal Mimari (Ports & Adapters)
 
 - **Durum:** Kabul edildi
 - **Tarih:** 2026-11
@@ -17,7 +17,7 @@ Dört kural bu ayrımı korur:
 3. İş ve durum mantığı çekirdek servislerinde yaşar.
 4. Depolama core'daki port arayüzlerinin arkasındadır.
 
-Kurallar 1 ve 2, modül izolasyonuyla birlikte ArchUnit testleriyle (`ArchitectureTest`) otomatik denetlenir.
+Kurallar 1 ve 2 (DTO'ların record olması ve domain nesnelerini sızdırmaması), modül izolasyonuyla birlikte ArchUnit testleriyle (`ArchitectureTest`, `AppArchitectureTest`) otomatik denetlenir.
 
 ## Alternatifler
 - Tek modül, tür bazlı paketleme (models, services): daha hızlı başlanır ama UI ve iş mantığı iç içe geçer.

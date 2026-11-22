@@ -39,6 +39,19 @@ public class CalculatorService {
         this(engine, repository, eventBus, Clock.systemDefaultZone());
     }
 
+    public static CalculatorService createDefault(
+            CalculationHistoryRepository repository,
+            EventBus eventBus,
+            Clock clock
+    ) {
+        return new CalculatorService(
+                CalculatorEngine.withDefaultOperators(),
+                repository,
+                eventBus,
+                clock
+        );
+    }
+
     public CalculationResult calculate(CalculationRequest request) {
         Objects.requireNonNull(request, "CalculationRequest null olamaz.");
 

@@ -5,6 +5,7 @@ import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import org.junit.jupiter.api.Test;
 
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 class ArchitectureTest {
@@ -33,10 +34,19 @@ class ArchitectureTest {
     }
 
     @Test
-    void noteDtosShouldNotLeakDomainClasses() {
+    void dtosShouldBeRecords() {
+        classes()
+                .that().resideInAPackage("com.workspace.core..dto..")
+                .should().beRecords()
+                .because("Kural 2: Katmanlar arası taşınan tüm DTO'lar immutable record olmalıdır.")
+                .check(coreClasses);
+    }
+
+    @Test
+    void dtosShouldNotLeakDomainClasses() {
         noClasses()
-                .that().resideInAPackage("com.workspace.core.notes.dto..")
-                .should().dependOnClassesThat().resideInAPackage("com.workspace.core.notes.domain..")
+                .that().resideInAPackage("com.workspace.core..dto..")
+                .should().dependOnClassesThat().resideInAPackage("com.workspace.core..domain..")
                 .because("Kural 2: DTO kayıtları domain nesnelerini dış katmanlara sızdırmamalıdır.")
                 .check(coreClasses);
     }
