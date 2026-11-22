@@ -8,6 +8,7 @@
 <?import javafx.scene.control.ToggleButton?>
 <?import javafx.scene.control.ToggleGroup?>
 <?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
@@ -77,7 +78,7 @@
 
             <TextField fx:id="titleField" promptText="Başlık (opsiyonel)..." styleClass="note-title-input" />
 
-            <Label fx:id="tagsLabel" styleClass="note-tags-bar" text="" />
+            <FlowPane fx:id="tagsContainer" alignment="CENTER_LEFT" hgap="6.0" styleClass="note-tags-container" vgap="4.0" />
 
             <TextArea fx:id="contentArea" promptText="Notunu buraya yaz... (#etiket ekleyebilirsin)"
                       styleClass="note-content-input" wrapText="true" VBox.vgrow="ALWAYS" />

@@ -262,6 +262,35 @@ class NoteServiceTest {
     }
 
     @Test
+    void shouldAddExplicitTagAndFireEvent() {
+        NoteView note = noteService.createNote(new CreateNoteRequest("Tag Testi", "İçerik"));
+        int eventsBefore = updatedEvents.size();
+
+        noteService.addTag(note.id(), "java");
+
+        NoteView refreshed = noteService.listActive().stream()
+                .filter(n -> n.id().equals(note.id()))
+                .findFirst().orElseThrow();
+        assertTrue(refreshed.tags().contains("java"), "Eklenen etiket tag listesinde olmalı");
+        assertEquals(eventsBefore + 1, updatedEvents.size(), "addTag sonrası NoteUpdatedEvent yayınlanmalı");
+    }
+
+    @Test
+    void shouldRemoveExplicitTagAndFireEvent() {
+        NoteView note = noteService.createNote(new CreateNoteRequest("Sil Testi", "İçerik"));
+        noteService.addTag(note.id(), "kotlin");
+        int eventsBefore = updatedEvents.size();
+
+        noteService.removeTag(note.id(), "kotlin");
+
+        NoteView refreshed = noteService.listActive().stream()
+                .filter(n -> n.id().equals(note.id()))
+                .findFirst().orElseThrow();
+        assertFalse(refreshed.tags().contains("kotlin"), "Silinen etiket artık listede olmamalı");
+        assertEquals(eventsBefore + 1, updatedEvents.size(), "removeTag sonrası NoteUpdatedEvent yayınlanmalı");
+    }
+
+    @Test
     void shouldEmptyAllTrashedNotesImmediatelyWithoutTouchingActiveNotes() {
         NoteView activeNote = noteService.createNote(new CreateNoteRequest("Aktif Not", "Korunmalı"));
         NoteView trash1 = noteService.createNote(new CreateNoteRequest("Çöp 1", "Silinecek 1"));

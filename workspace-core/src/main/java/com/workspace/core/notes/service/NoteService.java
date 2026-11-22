@@ -48,7 +48,7 @@ public class NoteService {
 
         LocalDateTime now = LocalDateTime.now(clock);
         NoteColor color = parseColor(request.colorName());
-        Note note = Note.createNew(request.title(), request.content(), color, now);
+        Note note = Note.createNew(request.title(), request.content(), request.tags(), color, now);
 
         noteRepository.save(note);
         NoteView view = toView(note);
@@ -73,6 +73,28 @@ public class NoteService {
         Note note = findExistingNote(id);
         LocalDateTime now = LocalDateTime.now(clock);
         note.update(note.title(), newContent, now);
+
+        noteRepository.save(note);
+        NoteView view = toView(note);
+        eventBus.publish(new NoteUpdatedEvent(view, now));
+        return view;
+    }
+
+    public NoteView addTag(UUID id, String tag) {
+        Note note = findExistingNote(id);
+        LocalDateTime now = LocalDateTime.now(clock);
+        note.addTag(tag, now);
+
+        noteRepository.save(note);
+        NoteView view = toView(note);
+        eventBus.publish(new NoteUpdatedEvent(view, now));
+        return view;
+    }
+
+    public NoteView removeTag(UUID id, String tag) {
+        Note note = findExistingNote(id);
+        LocalDateTime now = LocalDateTime.now(clock);
+        note.removeTag(tag, now);
 
         noteRepository.save(note);
         NoteView view = toView(note);

@@ -1,5 +1,6 @@
 package com.workspace.app.adapter;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -196,7 +197,8 @@ public class JsonNoteRepository implements NoteRepository {
         UUID id,
         String title,
         String content,
-        List<String> explicitTags,
+        @JsonAlias({"explicitTags", "tags"})
+        List<String> tags,
         boolean pinned,
         boolean archived,
         String color,
@@ -226,9 +228,9 @@ public class JsonNoteRepository implements NoteRepository {
             NoteColor parsedColor = (color == null || color.isBlank())
                 ? NoteColor.DEFAULT
                 : NoteColor.valueOf(color.trim().toUpperCase(Locale.ROOT));
-            java.util.Set<String> loadedTags = explicitTags == null
+            java.util.Set<String> loadedTags = tags == null
                 ? java.util.Set.of()
-                : java.util.Set.copyOf(explicitTags);
+                : java.util.Set.copyOf(tags);
 
             return new Note(
                 new NoteId(id),

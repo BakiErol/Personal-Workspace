@@ -413,6 +413,47 @@
     -fx-font-size: 12px;
 }
 
+.note-tags-container {
+    -fx-padding: 2 0 4 0;
+}
+
+.tag-chip {
+    -fx-background-color: -bg-surface-alt;
+    -fx-border-color: -border-subtle;
+    -fx-border-width: 1;
+    -fx-border-radius: 12;
+    -fx-background-radius: 12;
+    -fx-padding: 2 8 2 8;
+}
+
+.tag-chip:hover {
+    -fx-border-color: -accent-brass;
+}
+
+.tag-chip-label {
+    -fx-text-fill: -accent-brass;
+    -fx-font-family: -font-family-body;
+    -fx-font-size: 11px;
+    -fx-cursor: hand;
+}
+
+.tag-chip-label:hover {
+    -fx-underline: true;
+}
+
+.tag-chip-remove {
+    -fx-background-color: transparent;
+    -fx-text-fill: -text-secondary;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-padding: 0 0 0 2;
+    -fx-cursor: hand;
+}
+
+.tag-chip-remove:hover {
+    -fx-text-fill: -text-error;
+}
+
 .note-content-input {
     -fx-background-color: -bg-surface;
     -fx-control-inner-background: -bg-surface;

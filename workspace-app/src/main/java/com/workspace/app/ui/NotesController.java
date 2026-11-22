@@ -20,17 +20,24 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import javafx.geometry.Pos;
 import javafx.util.Duration;
 
 import java.time.format.DateTimeFormatter;
+import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import javafx.scene.control.OverrunStyle;
@@ -71,8 +78,14 @@ public class NotesController {
     @FXML private Label statusLabel;
 
     @FXML private TextField titleField;
-    @FXML private Label tagsLabel;
+    @FXML private FlowPane tagsContainer;
     @FXML private TextArea contentArea;
+
+    /** Henüz kaydedilmemiş taslak notun geçici etiketleri. */
+    private final Set<String> draftTags = new LinkedHashSet<>();
+    /** Satırın tamamı tek bir #etiket'ten oluştuğunda Enter ile yakalanır. */
+    private static final Pattern SOLO_TAG_LINE =
+            Pattern.compile("^#([\\p{L}][\\p{L}\\p{N}_-]*)\\s*$");
 
     public NotesController(NoteService noteService, EventBus eventBus) {
         this.noteService = Objects.requireNonNull(noteService, "NoteService null olamaz.");
@@ -250,6 +263,34 @@ public class NotesController {
 
         titleField.textProperty().addListener((obs, oldVal, newVal) -> onEditorTextChanged());
         contentArea.textProperty().addListener((obs, oldVal, newVal) -> onEditorTextChanged());
+
+        // Enter tuşu: satırın tamamı tek bir #etiket ise metinden sil, etikete dönüştür
+        contentArea.addEventFilter(KeyEvent.KEY_PRESSED, keyEvent -> {
+            if (keyEvent.getCode() != KeyCode.ENTER) return;
+            String text = contentArea.getText();
+            int caret = contentArea.getCaretPosition();
+            // Caret'in solundaki satırı bul
+            int lineStart = text.lastIndexOf('\n', caret - 1) + 1;
+            String currentLine = text.substring(lineStart, caret);
+            Matcher m = SOLO_TAG_LINE.matcher(currentLine.strip());
+            if (!m.matches()) return;
+
+            String tag = m.group(1);
+            keyEvent.consume();
+            // Satırı ve varsa önceki \n'yi sil
+            int deleteFrom = lineStart > 0 ? lineStart - 1 : lineStart;
+            int deleteTo   = Math.min(caret, text.length());
+            String newText = text.substring(0, deleteFrom) + text.substring(deleteTo);
+            contentArea.setText(newText);
+            contentArea.positionCaret(deleteFrom);
+
+            if (selectedNoteId != null) {
+                noteService.addTag(selectedNoteId, tag);
+            } else {
+                draftTags.add(tag);
+                rebuildTagChips(draftTags, null);
+            }
+        });
     }
 
     private void onEditorTextChanged() {
@@ -279,13 +320,14 @@ public class NotesController {
                     statusLabel.setText("Hazır");
                     return;
                 }
-                NoteView created = noteService.createNote(new CreateNoteRequest(title, content, draftColorName));
+                NoteView created = noteService.createNote(new CreateNoteRequest(title, content, draftColorName, new LinkedHashSet<>(draftTags)));
                 selectedNoteId = created.id();
-                updateTagsBar(created);
+                draftTags.clear();
+                rebuildTagChips(created.tags(), created.id());
                 updateActionButtons(created);
             } else {
                 NoteView updated = noteService.updateNote(selectedNoteId, new UpdateNoteRequest(title, content));
-                updateTagsBar(updated);
+                rebuildTagChips(updated.tags(), updated.id());
             }
             statusLabel.setText("Kaydedildi");
         } catch (RuntimeException ex) {
@@ -336,7 +378,7 @@ public class NotesController {
                 NoteView refreshed = findNoteInList(selectedNoteId);
                 if (refreshed != null) {
                     updateActionButtons(refreshed);
-                    updateTagsBar(refreshed);
+                    rebuildTagChips(refreshed.tags(), refreshed.id());
                     updateColorSwatchSelection(refreshed.colorName());
                 } else {
                     clearEditorForNewNote();
@@ -401,7 +443,7 @@ public class NotesController {
             draftColorName = note.colorName();
             titleField.setText(note.title());
             contentArea.setText(note.content());
-            updateTagsBar(note);
+            rebuildTagChips(note.tags(), note.id());
             updateActionButtons(note);
             updateColorSwatchSelection(note.colorName());
             statusLabel.setText("Son güncelleme: " + note.updatedAt().format(TIME_FORMATTER));
@@ -416,9 +458,10 @@ public class NotesController {
             notesListView.getSelectionModel().clearSelection();
             selectedNoteId = null;
             draftColorName = "DEFAULT";
+            draftTags.clear();
             titleField.clear();
             contentArea.clear();
-            tagsLabel.setText("");
+            tagsContainer.getChildren().clear();
             updateColorSwatchSelection("DEFAULT");
             resetActionButtonsForDraft();
             statusLabel.setText("Yeni not");
@@ -427,14 +470,38 @@ public class NotesController {
         }
     }
 
-    private void updateTagsBar(NoteView note) {
-        if (note.tags().isEmpty()) {
-            tagsLabel.setText("");
-        } else {
-            String formatted = note.tags().stream()
-                    .map(t -> "#" + t)
-                    .collect(Collectors.joining("  "));
-            tagsLabel.setText("Etiketler: " + formatted);
+    /**
+     * Verilen etiket kümesinden chip (rozet) node'larını oluşturup tagsContainer'ı yeniler.
+     * Her chip: HBox → Label("#etiket") + Button("×").
+     * Etikete tıklamak arama kutusunu filtreler; × etiket siler.
+     *
+     * @param tags    gösterilecek etiketler
+     * @param noteId  kaydedilmiş notun id'si (null ise taslak → draftTags üzerinde çalışır)
+     */
+    private void rebuildTagChips(Collection<String> tags, UUID noteId) {
+        tagsContainer.getChildren().clear();
+        for (String tag : tags) {
+            HBox chip = new HBox(4);
+            chip.getStyleClass().add("tag-chip");
+            chip.setAlignment(Pos.CENTER_LEFT);
+
+            Label lbl = new Label("#" + tag);
+            lbl.getStyleClass().add("tag-chip-label");
+            lbl.setOnMouseClicked(e -> searchField.setText("#" + tag));
+
+            Button removeBtn = new Button("×");
+            removeBtn.getStyleClass().add("tag-chip-remove");
+            removeBtn.setOnAction(e -> {
+                if (noteId != null) {
+                    noteService.removeTag(noteId, tag);
+                } else {
+                    draftTags.remove(tag);
+                    rebuildTagChips(draftTags, null);
+                }
+            });
+
+            chip.getChildren().addAll(lbl, removeBtn);
+            tagsContainer.getChildren().add(chip);
         }
     }
 

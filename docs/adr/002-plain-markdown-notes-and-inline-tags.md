@@ -1,6 +1,6 @@
 # ADR 002: Düz Markdown İçerik ve Satır İçi Etiketler
 
-- **Durum:** Kabul edildi
+- **Durum:** Geçersiz kılındı (ADR-003-explicit-tags ile genişletildi)
 - **Tarih:** 2026-11
 
 ## Bağlam
