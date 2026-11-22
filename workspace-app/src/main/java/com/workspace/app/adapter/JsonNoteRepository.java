@@ -193,27 +193,29 @@ public class JsonNoteRepository implements NoteRepository {
     }
 
     private record NoteRecord(
-            UUID id,
-            String title,
-            String content,
-            boolean pinned,
-            boolean archived,
-            String color,
-            LocalDateTime createdAt,
-            LocalDateTime updatedAt,
-            LocalDateTime deletedAt
+        UUID id,
+        String title,
+        String content,
+        List<String> explicitTags,
+        boolean pinned,
+        boolean archived,
+        String color,
+        LocalDateTime createdAt,
+        LocalDateTime updatedAt,
+        LocalDateTime deletedAt
     ) {
         private static NoteRecord fromDomain(Note note) {
             return new NoteRecord(
-                    note.id().value(),
-                    note.title(),
-                    note.content(),
-                    note.isPinned(),
-                    note.isArchived(),
-                    note.color().name(),
-                    note.createdAt(),
-                    note.updatedAt(),
-                    note.deletedAt()
+                note.id().value(),
+                note.title(),
+                note.content(),
+                List.copyOf(note.explicitTags()),
+                note.isPinned(),
+                note.isArchived(),
+                note.color().name(),
+                note.createdAt(),
+                note.updatedAt(),
+                note.deletedAt()
             );
         }
 
@@ -222,19 +224,23 @@ public class JsonNoteRepository implements NoteRepository {
                 throw new IllegalArgumentException("Zorunlu not alanları eksik (id, createdAt veya updatedAt null).");
             }
             NoteColor parsedColor = (color == null || color.isBlank())
-                    ? NoteColor.DEFAULT
-                    : NoteColor.valueOf(color.trim().toUpperCase(Locale.ROOT));
+                ? NoteColor.DEFAULT
+                : NoteColor.valueOf(color.trim().toUpperCase(Locale.ROOT));
+            java.util.Set<String> loadedTags = explicitTags == null
+                ? java.util.Set.of()
+                : java.util.Set.copyOf(explicitTags);
 
             return new Note(
-                    new NoteId(id),
-                    title,
-                    content,
-                    pinned,
-                    archived,
-                    parsedColor,
-                    createdAt,
-                    updatedAt,
-                    deletedAt
+                new NoteId(id),
+                title,
+                content,
+                loadedTags,
+                pinned,
+                archived,
+                parsedColor,
+                createdAt,
+                updatedAt,
+                deletedAt
             );
         }
     }

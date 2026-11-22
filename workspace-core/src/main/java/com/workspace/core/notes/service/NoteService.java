@@ -69,6 +69,17 @@ public class NoteService {
         return view;
     }
 
+    public NoteView updateContent(UUID id, String newContent) {
+        Note note = findExistingNote(id);
+        LocalDateTime now = LocalDateTime.now(clock);
+        note.update(note.title(), newContent, now);
+
+        noteRepository.save(note);
+        NoteView view = toView(note);
+        eventBus.publish(new NoteUpdatedEvent(view, now));
+        return view;
+    }
+
     public NoteView pin(UUID id) {
         Note note = findExistingNote(id);
         LocalDateTime now = LocalDateTime.now(clock);

@@ -20,3 +20,6 @@ replay_pid*
 # İşletim Sistemi Dosyaları
 .DS_Store
 Thumbs.db
+
+# Yanlışlıkla oluşan iç içe çalışma alanı
+Personal-Workspace/

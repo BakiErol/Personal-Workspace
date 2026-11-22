@@ -85,6 +85,19 @@ class NoteServiceTest {
     }
 
     @Test
+    void shouldUpdateContentOnlyAndKeepTitle() {
+        NoteView created = noteService.createNote(new CreateNoteRequest("Orijinal Başlık", "Eski İçerik"));
+        clock.advance(Duration.ofMinutes(10));
+
+        NoteView updated = noteService.updateContent(created.id(), "Yeni Güncel İçerik #yeni");
+
+        assertEquals("Orijinal Başlık", updated.title());
+        assertEquals("Yeni Güncel İçerik #yeni", updated.content());
+        assertTrue(updated.tags().contains("yeni"));
+        assertEquals(1, updatedEvents.size());
+    }
+
+    @Test
     void shouldKeepPinnedNotesAtTopOrderedByMostRecentlyUpdated() {
         NoteView first = noteService.createNote(new CreateNoteRequest("Birinci", "İçerik 1"));
 

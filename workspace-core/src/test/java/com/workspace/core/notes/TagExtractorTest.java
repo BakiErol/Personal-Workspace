@@ -1,6 +1,7 @@
 package com.workspace.core.notes;
 
 import com.workspace.core.notes.domain.TagExtractor;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -9,6 +10,8 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TagExtractorTest {
 
@@ -16,6 +19,24 @@ class TagExtractorTest {
     @MethodSource("tagExtractionCases")
     void shouldExtractAndNormalizeTagsProperly(String content, Set<String> expectedTags) {
         assertEquals(expectedTags, TagExtractor.extract(content));
+    }
+
+    @Test
+    void shouldMatchTurkishFoldedTagsCorrectly() {
+        assertTrue(TagExtractor.matches("#GIZLI", "#gizli"));
+        assertTrue(TagExtractor.matches("#GİZLİ", "#gizli"));
+        assertTrue(TagExtractor.matches("GIZLI", "GİZLİ"));
+        assertTrue(TagExtractor.matches("#gizli", "GIZLI"));
+        assertFalse(TagExtractor.matches("#is", "#plan"));
+    }
+
+    @Test
+    void shouldCheckContainsTagWithTurkishFolding() {
+        Set<String> tags = Set.of("gızlı", "plan");
+        assertTrue(TagExtractor.containsTag(tags, "gizli"));
+        assertTrue(TagExtractor.containsTag(tags, "#GİZLİ"));
+        assertTrue(TagExtractor.containsTag(tags, "#GIZLI"));
+        assertFalse(TagExtractor.containsTag(tags, "hesap"));
     }
 
     static Stream<Arguments> tagExtractionCases() {

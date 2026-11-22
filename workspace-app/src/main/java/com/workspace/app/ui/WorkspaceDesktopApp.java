@@ -93,6 +93,7 @@ public class WorkspaceDesktopApp extends Application {
             }
         });
         Parent calculatorView = calculatorLoader.load();
+        CalculatorController calculatorController = calculatorLoader.getController();
 
         // Üst Araç Çubuğu (Görünüm Değiştirici)
         ToggleButton notesTabButton = new ToggleButton("Notlar");
@@ -140,22 +141,38 @@ public class WorkspaceDesktopApp extends Application {
             scene.getStylesheets().add(cssResource.toExternalForm());
         }
 
-        // Global Kısayollar
+        // Global Kısayollar & Aktif Modüle Delegasyon
         scene.setOnKeyPressed(event -> {
             if (event.isControlDown() && event.getCode() == KeyCode.DIGIT1) {
                 notesTabButton.fire();
                 event.consume();
+                return;
             } else if (event.isControlDown() && event.getCode() == KeyCode.DIGIT2) {
                 calculatorTabButton.fire();
                 event.consume();
+                return;
+            }
+
+            if (!event.isConsumed()) {
+                if (notesTabButton.isSelected()) {
+                    notesController.handleKeyPressed(event);
+                } else if (calculatorTabButton.isSelected()) {
+                    calculatorController.handleKeyPressed(event);
+                }
             }
         });
 
-        // Boşluğa tıklayınca odağı temizle
+        // Boşluğa tıklayınca odağı aktif görünüme yönlendir
         scene.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
             Node target = event.getTarget() instanceof Node ? (Node) event.getTarget() : null;
             if (target != null && !isFocusableControl(target)) {
-                root.requestFocus();
+                if (notesTabButton.isSelected()) {
+                    notesView.requestFocus();
+                } else if (calculatorTabButton.isSelected()) {
+                    calculatorView.requestFocus();
+                } else {
+                    root.requestFocus();
+                }
             }
         });
 

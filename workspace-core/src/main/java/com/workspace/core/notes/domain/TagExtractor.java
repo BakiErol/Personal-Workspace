@@ -31,4 +31,45 @@ public final class TagExtractor {
 
         return Collections.unmodifiableSet(tags);
     }
+
+    /**
+     * Türkçe 'ı' -> 'i' katlaması yaparak etiketleri karşılaştırma için kanonik forma dönüştürür.
+     * #GIZLI, #GİZLİ ve #gizli formlarının hepsi "gizli" sonucunu verir.
+     */
+    public static String foldTurkishI(String tag) {
+        if (tag == null) {
+            return "";
+        }
+        String cleaned = tag.trim();
+        while (cleaned.startsWith("#")) {
+            cleaned = cleaned.substring(1);
+        }
+        return cleaned.toLowerCase(TR_LOCALE).replace('ı', 'i');
+    }
+
+    /**
+     * İki etiketin Türkçe büyük/küçük harf ve ı/i duyarsız olarak eşleşip eşleşmediğini denetler.
+     */
+    public static boolean matches(String tag1, String tag2) {
+        if (tag1 == null || tag2 == null) {
+            return false;
+        }
+        return foldTurkishI(tag1).equals(foldTurkishI(tag2));
+    }
+
+    /**
+     * Verilen etiket kümesi içinde hedef etiketin bulunup bulunmadığını Türkçe ı/i katlamasıyla denetler.
+     */
+    public static boolean containsTag(Iterable<String> tags, String targetTag) {
+        if (tags == null || targetTag == null) {
+            return false;
+        }
+        String foldedTarget = foldTurkishI(targetTag);
+        for (String tag : tags) {
+            if (foldTurkishI(tag).equals(foldedTarget)) {
+                return true;
+            }
+        }
+        return false;
+    }
 }
