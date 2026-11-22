@@ -28,6 +28,7 @@ public class WorkspaceLayoutRepository {
 
     private final Path layoutFilePath;
     private final ObjectMapper mapper;
+    private final AtomicJsonWriter atomicWriter;
 
     public WorkspaceLayoutRepository() {
         this(defaultStoragePath());
@@ -36,6 +37,7 @@ public class WorkspaceLayoutRepository {
     public WorkspaceLayoutRepository(Path layoutFilePath) {
         this.layoutFilePath = Objects.requireNonNull(layoutFilePath, "layoutFilePath null olamaz.");
         this.mapper = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
+        this.atomicWriter = new AtomicJsonWriter(mapper);
     }
 
     public static Path defaultStoragePath() {
@@ -61,32 +63,7 @@ public class WorkspaceLayoutRepository {
 
     public void save(LayoutState state) {
         Objects.requireNonNull(state, "LayoutState null olamaz.");
-        Path tempFile = null;
-        try {
-            Path parentDir = layoutFilePath.getParent();
-            if (parentDir != null) {
-                Files.createDirectories(parentDir);
-                tempFile = Files.createTempFile(parentDir, "layouts-", ".tmp");
-            } else {
-                tempFile = Files.createTempFile("layouts-", ".tmp");
-            }
-
-            mapper.writeValue(tempFile.toFile(), state);
-
-            try {
-                Files.move(tempFile, layoutFilePath, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            } catch (IOException atomicEx) {
-                Files.move(tempFile, layoutFilePath, StandardCopyOption.REPLACE_EXISTING);
-            }
-        } catch (IOException ex) {
-            if (tempFile != null) {
-                try {
-                    Files.deleteIfExists(tempFile);
-                } catch (IOException ignored) {
-                }
-            }
-            throw new IllegalStateException("Yerleşim dosyası güvenli olarak kaydedilemedi: " + layoutFilePath, ex);
-        }
+        atomicWriter.write(state, layoutFilePath);
     }
 
     private void backupCorruptedFile(Exception cause) {

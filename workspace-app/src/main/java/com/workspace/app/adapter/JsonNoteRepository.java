@@ -12,7 +12,6 @@ import com.workspace.core.notes.domain.NoteId;
 import com.workspace.core.notes.port.NoteRepository;
 
 import java.io.IOException;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -36,6 +35,7 @@ public class JsonNoteRepository implements NoteRepository {
 
     private final Path filePath;
     private final ObjectMapper objectMapper;
+    private final AtomicJsonWriter atomicWriter;
     private final Map<NoteId, Note> storage = new ConcurrentHashMap<>();
     private final Object fileLock = new Object();
 
@@ -49,6 +49,7 @@ public class JsonNoteRepository implements NoteRepository {
                 .registerModule(new JavaTimeModule())
                 .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
                 .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
+        this.atomicWriter = new AtomicJsonWriter(objectMapper);
         loadFromDisk();
     }
 
@@ -129,38 +130,10 @@ public class JsonNoteRepository implements NoteRepository {
     }
 
     private void persistToDisk() {
-        Path tempFile = null;
-        try {
-            Path parentDir = filePath.getParent();
-            if (parentDir != null) {
-                Files.createDirectories(parentDir);
-                tempFile = Files.createTempFile(parentDir, "notes-", ".tmp");
-            } else {
-                tempFile = Files.createTempFile("notes-", ".tmp");
-            }
-
-            List<NoteRecord> records = storage.values().stream()
-                    .map(NoteRecord::fromDomain)
-                    .toList();
-
-            objectMapper.writerWithDefaultPrettyPrinter().writeValue(tempFile.toFile(), records);
-
-            try {
-                Files.move(tempFile, filePath, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            } catch (AtomicMoveNotSupportedException ex) {
-                Files.move(tempFile, filePath, StandardCopyOption.REPLACE_EXISTING);
-            }
-        } catch (IOException ex) {
-            throw new IllegalStateException("Notlar diske yazılamadı: " + filePath, ex);
-        } finally {
-            if (tempFile != null) {
-                try {
-                    Files.deleteIfExists(tempFile);
-                } catch (IOException ignored) {
-                    // Geçici dosya temizleme hatası ana işlemi bozmamalı
-                }
-            }
-        }
+        List<NoteRecord> records = storage.values().stream()
+                .map(NoteRecord::fromDomain)
+                .toList();
+        atomicWriter.write(records, filePath);
     }
 
     private void backupFile(String suffix, Exception cause) {
