@@ -42,7 +42,9 @@ public class NotesController {
 
     private final NoteService noteService;
     private final EventBus eventBus;
-    private final PauseTransition autosaveTimer = new PauseTransition(Duration.millis(650));
+    private static final Duration AUTOSAVE_DELAY = Duration.millis(650);
+    private static final Duration AUTOSAVE_RETRY_DELAY = Duration.seconds(3);
+    private final PauseTransition autosaveTimer = new PauseTransition(AUTOSAVE_DELAY);
     private final PauseTransition emptyTrashConfirmTimer = new PauseTransition(Duration.seconds(3));
 
     private UUID selectedNoteId;
@@ -256,7 +258,7 @@ public class NotesController {
         }
         hasPendingChanges = true;
         statusLabel.setText("Yazılıyor...");
-        autosaveTimer.playFromStart();
+        restartAutosaveTimer(AUTOSAVE_DELAY);
     }
 
     private void flushPendingAutosave() {
@@ -271,21 +273,33 @@ public class NotesController {
         String title = titleField.getText();
         String content = contentArea.getText();
 
-        if (selectedNoteId == null) {
-            if ((title == null || title.isBlank()) && (content == null || content.isBlank())) {
-                statusLabel.setText("Hazır");
-                return;
+        try {
+            if (selectedNoteId == null) {
+                if ((title == null || title.isBlank()) && (content == null || content.isBlank())) {
+                    statusLabel.setText("Hazır");
+                    return;
+                }
+                NoteView created = noteService.createNote(new CreateNoteRequest(title, content, draftColorName));
+                selectedNoteId = created.id();
+                updateTagsBar(created);
+                updateActionButtons(created);
+            } else {
+                NoteView updated = noteService.updateNote(selectedNoteId, new UpdateNoteRequest(title, content));
+                updateTagsBar(updated);
             }
-            NoteView created = noteService.createNote(new CreateNoteRequest(title, content, draftColorName));
-            selectedNoteId = created.id();
-            updateTagsBar(created);
-            updateActionButtons(created);
-        } else {
-            NoteView updated = noteService.updateNote(selectedNoteId, new UpdateNoteRequest(title, content));
-            updateTagsBar(updated);
+            statusLabel.setText("Kaydedildi");
+        } catch (RuntimeException ex) {
+            // Disk hatası vb.: değişiklik bekleyen olarak kalır, kullanıcı bilgilendirilir.
+            hasPendingChanges = true;
+            statusLabel.setText("Kaydedilemedi, tekrar denenecek");
+            restartAutosaveTimer(AUTOSAVE_RETRY_DELAY);
         }
+    }
 
-        statusLabel.setText("Kaydedildi");
+    private void restartAutosaveTimer(Duration delay) {
+        autosaveTimer.stop();
+        autosaveTimer.setDuration(delay);
+        autosaveTimer.playFromStart();
     }
 
     private void setupSearchListener() {

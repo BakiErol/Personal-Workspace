@@ -113,4 +113,55 @@ class JsonNoteRepositoryTest {
             assertEquals(List.of("notes.json"), fileNames);
         }
     }
+
+    private static final String VALID_RECORD = """
+            {"id":"%s","title":"%s","content":"içerik","pinned":false,"archived":false,
+             "color":"%s","createdAt":"2026-11-20T10:00:00","updatedAt":"2026-11-20T10:00:00",
+             "deletedAt":null%s}""";
+
+    @Test
+    void shouldIgnoreUnknownJsonPropertiesInsteadOfTreatingFileAsCorrupted() throws IOException {
+        Path storageFile = tempDir.resolve("notes.json");
+        String id = java.util.UUID.randomUUID().toString();
+        Files.writeString(storageFile, "[" + VALID_RECORD.formatted(id, "Gelecek sürüm", "BRASS",
+                ",\"checklist\":[{\"text\":\"x\",\"done\":true}]") + "]");
+
+        JsonNoteRepository repo = new JsonNoteRepository(storageFile);
+
+        assertEquals(1, repo.findAll().size());
+        assertFalse(Files.exists(tempDir.resolve("notes.json.bak")));
+    }
+
+    @Test
+    void shouldSkipOnlyBrokenRecordAndKeepValidNotes() throws IOException {
+        Path storageFile = tempDir.resolve("notes.json");
+        String goodId = java.util.UUID.randomUUID().toString();
+        String badId = java.util.UUID.randomUUID().toString();
+        Files.writeString(storageFile, "[" + VALID_RECORD.formatted(goodId, "Sağlam", "SAGE", "") + ","
+                + VALID_RECORD.formatted(badId, "Bozuk renk", "PEMBE", "") + "]");
+
+        JsonNoteRepository repo = new JsonNoteRepository(storageFile);
+
+        assertEquals(1, repo.findAll().size());
+        assertEquals("Sağlam", repo.findAll().get(0).title());
+        try (Stream<Path> files = Files.list(tempDir)) {
+            assertTrue(files.anyMatch(p -> p.getFileName().toString().contains(".partial-")));
+        }
+    }
+
+    @Test
+    void shouldNotOverwriteExistingBackupWhenFileIsCorruptedAgain() throws IOException {
+        Path storageFile = tempDir.resolve("notes.json");
+        Path firstBackup = tempDir.resolve("notes.json.bak");
+        Files.writeString(firstBackup, "eski-yedek");
+        Files.writeString(storageFile, "{ yine bozuk");
+
+        new JsonNoteRepository(storageFile);
+
+        assertEquals("eski-yedek", Files.readString(firstBackup));
+        try (Stream<Path> files = Files.list(tempDir)) {
+            long backups = files.filter(p -> p.getFileName().toString().endsWith(".bak")).count();
+            assertEquals(2, backups);
+        }
+    }
 }

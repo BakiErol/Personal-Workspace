@@ -1,6 +1,7 @@
 package com.workspace.app.adapter;
 
-import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -15,6 +16,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -29,6 +31,7 @@ import java.util.logging.Logger;
 public class JsonNoteRepository implements NoteRepository {
 
     private static final Logger LOGGER = Logger.getLogger(JsonNoteRepository.class.getName());
+    private static final DateTimeFormatter BACKUP_STAMP = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
 
     private final Path filePath;
     private final ObjectMapper objectMapper;
@@ -43,7 +46,8 @@ public class JsonNoteRepository implements NoteRepository {
         this.filePath = Objects.requireNonNull(filePath, "Dosya yolu null olamaz.");
         this.objectMapper = new ObjectMapper()
                 .registerModule(new JavaTimeModule())
-                .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+                .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
+                .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
         loadFromDisk();
     }
 
@@ -88,24 +92,37 @@ public class JsonNoteRepository implements NoteRepository {
                 return;
             }
 
+            JsonNode root;
             try {
-                List<NoteRecord> records = objectMapper.readValue(
-                        filePath.toFile(),
-                        new TypeReference<List<NoteRecord>>() {}
-                );
-                if (records == null) {
-                    throw new IOException("Not dosyası kök dizisi null olamaz.");
+                root = objectMapper.readTree(filePath.toFile());
+                if (root == null || !root.isArray()) {
+                    throw new IOException("Not dosyasının kökü bir dizi olmalıdır.");
                 }
-                for (NoteRecord record : records) {
+            } catch (IOException | RuntimeException ex) {
+                storage.clear();
+                backupFile(".bak", ex);
+                return;
+            }
+
+            // Tek bir bozuk kayıt tüm notları kaybettirmemeli: sağlam kayıtlar yüklenir.
+            int skipped = 0;
+            for (JsonNode node : root) {
+                try {
+                    NoteRecord record = objectMapper.treeToValue(node, NoteRecord.class);
                     if (record == null) {
                         throw new IOException("Not dosyası null kayıt içeremez.");
                     }
                     Note note = record.toDomain();
                     storage.put(note.id(), note);
+                } catch (IOException | RuntimeException ex) {
+                    skipped++;
+                    LOGGER.log(Level.WARNING, "Bozuk not kaydı atlandı: " + ex.getMessage(), ex);
                 }
-            } catch (IOException | RuntimeException ex) {
-                storage.clear();
-                backupCorruptedFile(ex);
+            }
+
+            if (skipped > 0) {
+                // Atlanan kayıtlar bir sonraki kayıtta dosyadan düşecek; özgün dosyayı yedekle.
+                backupCopy(".partial-" + LocalDateTime.now().format(BACKUP_STAMP) + ".bak");
             }
         }
     }
@@ -145,14 +162,34 @@ public class JsonNoteRepository implements NoteRepository {
         }
     }
 
-    private void backupCorruptedFile(Exception cause) {
-        Path backupPath = filePath.resolveSibling(filePath.getFileName().toString() + ".bak");
+    private void backupFile(String suffix, Exception cause) {
+        Path backupPath = uniqueBackupPath(suffix);
         try {
             Files.move(filePath, backupPath, StandardCopyOption.REPLACE_EXISTING);
             LOGGER.log(Level.WARNING, "Bozuk not dosyası yedeklendi: " + backupPath, cause);
         } catch (IOException moveEx) {
             LOGGER.log(Level.SEVERE, "Bozuk not dosyası yedeklenemedi: " + filePath, moveEx);
         }
+    }
+
+    private void backupCopy(String suffix) {
+        Path backupPath = uniqueBackupPath(suffix);
+        try {
+            Files.copy(filePath, backupPath, StandardCopyOption.REPLACE_EXISTING);
+            LOGGER.log(Level.WARNING, "Kısmen okunan not dosyasının yedeği alındı: " + backupPath);
+        } catch (IOException copyEx) {
+            LOGGER.log(Level.SEVERE, "Not dosyası yedeklenemedi: " + filePath, copyEx);
+        }
+    }
+
+    /** Var olan bir yedeğin üzerine yazmamak için gerekirse zaman damgası ekler. */
+    private Path uniqueBackupPath(String suffix) {
+        Path candidate = filePath.resolveSibling(filePath.getFileName().toString() + suffix);
+        if (Files.notExists(candidate)) {
+            return candidate;
+        }
+        return filePath.resolveSibling(filePath.getFileName().toString() + "."
+                + LocalDateTime.now().format(BACKUP_STAMP) + suffix);
     }
 
     private record NoteRecord(

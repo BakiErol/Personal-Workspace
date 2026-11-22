@@ -1,4 +1,4 @@
-﻿# Personal Workspace (Life OS)
+# Personal Workspace (Life OS)
 
 [![CI](https://github.com/BakiErol/Personal-Workspace/actions/workflows/ci.yml/badge.svg)](https://github.com/BakiErol/Personal-Workspace/actions/workflows/ci.yml)
 
@@ -31,3 +31,12 @@ Java 21 ve JavaFX 21 ile geliştirilen; günlük planlama, not alma ve kişisel 
 ### Testleri Çalıştırma (JUnit 5 + ArchUnit)
 ```bash
 ./gradlew test
+```
+
+### Uygulamayı Çalıştırma
+```bash
+./gradlew :workspace-app:run
+```
+IntelliJ IDEA'da `com.workspace.app.Main` sınıfını doğrudan da çalıştırabilirsiniz.
+
+Notlar `~/.personal-workspace/notes.json` dosyasında saklanır. Dosya bozulursa `notes.json.bak` olarak yedeklenir ve uygulama boş açılır; tek tek bozuk kayıtlar atlanır, sağlam notlar yüklenmeye devam eder.
