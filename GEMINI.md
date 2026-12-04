@@ -24,7 +24,7 @@
 
 # \- JDK 21 (Gradle toolchain), Gradle 8.14 wrapper.
 
-# \- Kullanıcı verisi: `\~/.personal-workspace/` (`notes.json`, `layouts.json`, `security.json`).
+# \- Kullanıcı verisi: `\\\~/.personal-workspace/` (`notes.json`, `layouts.json`, `security.json`).
 
 # 
 
@@ -42,7 +42,7 @@
 
 # 
 
-# 1\. `workspace-core` içinde `javafx.\*`, `java.sql.\*` ve üçüncü parti import yok. Jackson yalnızca `workspace-app` içinde.
+# 1\. `workspace-core` içinde `javafx.\\\*`, `java.sql.\\\*` ve üçüncü parti import yok. Jackson yalnızca `workspace-app` içinde.
 
 # 2\. `..dto..` paketindeki her şey `record` olmalı ve `..domain..` sınıflarına bağımlı olmamalı.
 
@@ -74,9 +74,9 @@
 
 # \- Türkçe metin karşılaştırmasında `Locale.of("tr", "TR")` kullan. Etiket karşılaştırmada `TagExtractor.foldTurkishI` / `matches` / `containsTag` kullan (`ı`/`i` katlaması).
 
-# \- Para ve hesaplama `BigDecimal`. Bölme 10 basamak, `HALF\_UP`.
+# \- Para ve hesaplama `BigDecimal`. Bölme 10 basamak, `HALF\\\_UP`.
 
-# \- JSON yazımı atomiktir: geçici dosyaya yaz, sonra `ATOMIC\_MOVE`. Bozuk dosya `.bak` olarak yedeklenir, mevcut yedeğin üzerine yazılmaz. Tek bozuk kayıt tüm veriyi kaybettirmemeli.
+# \- JSON yazımı atomiktir: geçici dosyaya yaz, sonra `ATOMIC\\\_MOVE`. Bozuk dosya `.bak` olarak yedeklenir, mevcut yedeğin üzerine yazılmaz. Tek bozuk kayıt tüm veriyi kaybettirmemeli.
 
 # \- Bilinmeyen JSON alanları yok sayılır (geriye/ileriye dönük uyumluluk).
 
@@ -122,7 +122,7 @@
 
 # &#x20; - JavaFX'te doğrudan CSS `backdrop-filter` bulunmadığından buzlu cam derinliği; arka plan katmanında `GaussianBlur` + yarı saydam alfa renk katmanları ve ince iç/dış kenarlık kombinasyonuyla sağlanır.
 
-# \- \*\*Token Senkronizasyonu:\*\* `NoteColor` enum'u ile CSS `-note-\*` token'ları bu buzlu/pastel-canlı paletle (`#5CB8E6`, `#34A873`, `#E66A4E`, `#F0A830` vb.) birebir aynı kalmalı.
+# \- \*\*Token Senkronizasyonu:\*\* `NoteColor` enum'u ile CSS `-note-\\\*` token'ları bu buzlu/pastel-canlı paletle (`#5CB8E6`, `#34A873`, `#E66A4E`, `#F0A830` vb.) birebir aynı kalmalı.
 
 # 
 

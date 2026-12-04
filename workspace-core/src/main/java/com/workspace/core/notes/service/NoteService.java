@@ -268,14 +268,7 @@ public class NoteService {
     }
 
     private NoteColor parseColor(String colorName) {
-        if (colorName == null || colorName.isBlank()) {
-            return NoteColor.DEFAULT;
-        }
-        try {
-            return NoteColor.valueOf(colorName.trim().toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException ex) {
-            throw new IllegalArgumentException("Geçersiz not rengi: " + colorName);
-        }
+        return NoteColor.fromString(colorName);
     }
 
     private NoteView toView(Note note) {

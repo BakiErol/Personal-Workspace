@@ -23,7 +23,7 @@ public final class DemoNotes {
                 "Personal Workspace'e Hoş Geldin",
                 "Bu alan günlük notların ve hızlı fikirlerin için tasarlandı.\n" +
                         "Metin içine #fikir veya #plan gibi etiketler yazarak otomatik gruplama yapabilirsin.",
-                NoteColor.BRASS,
+                NoteColor.SKY,
                 baseTime.minusHours(2)
         );
         welcomeNote.pin(baseTime.minusHours(2));
@@ -31,7 +31,7 @@ public final class DemoNotes {
         Note untitledQuickNote = Note.createNew(
                 null,
                 "Aylık bütçe kontrolü: 12.500 + 18% KDV hesabı yapılacak #finans #hesap",
-                NoteColor.SAGE,
+                NoteColor.EMERALD,
                 baseTime.minusHours(1)
         );
 

@@ -185,7 +185,7 @@ class NoteServiceTest {
         assertEquals(created.id(), createdEvents.get(0).note().id());
 
         noteService.updateNote(created.id(), new UpdateNoteRequest("Olay Testi", "İkinci içerik"));
-        noteService.setColor(created.id(), "BRASS");
+        noteService.setColor(created.id(), "SKY");
         noteService.moveToTrash(created.id());
         assertEquals(3, updatedEvents.size());
 
@@ -205,7 +205,7 @@ class NoteServiceTest {
         assertThrows(NoteNotFoundException.class, () -> noteService.archive(randomId));
         assertThrows(NoteNotFoundException.class, () -> noteService.moveToTrash(randomId));
         assertThrows(NoteNotFoundException.class, () -> noteService.restore(randomId));
-        assertThrows(NoteNotFoundException.class, () -> noteService.setColor(randomId, "SAGE"));
+        assertThrows(NoteNotFoundException.class, () -> noteService.setColor(randomId, "EMERALD"));
     }
 
     private static final class InMemoryStubNoteRepository implements NoteRepository {

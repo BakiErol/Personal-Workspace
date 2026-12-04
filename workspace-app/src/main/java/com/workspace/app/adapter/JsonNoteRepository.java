@@ -198,9 +198,7 @@ public class JsonNoteRepository implements NoteRepository {
             if (id == null || createdAt == null || updatedAt == null) {
                 throw new IllegalArgumentException("Zorunlu not alanları eksik (id, createdAt veya updatedAt null).");
             }
-            NoteColor parsedColor = (color == null || color.isBlank())
-                ? NoteColor.DEFAULT
-                : NoteColor.valueOf(color.trim().toUpperCase(Locale.ROOT));
+            NoteColor parsedColor = NoteColor.fromString(color);
             java.util.Set<String> loadedTags = tags == null
                 ? java.util.Set.of()
                 : java.util.Set.copyOf(tags);

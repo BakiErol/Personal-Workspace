@@ -16,11 +16,12 @@ Java 21 ve JavaFX 21 ile geliştirilen; günlük planlama, not alma ve kişisel 
 3. **Use-Case Odaklı Servisler:** Tüm iş kuralları ve durum makineleri (`CalculatorSession`, `NoteService`) çekirdek servislerde yaşar.
 4. **Repository Soyutlaması ve Modül İzolasyonu:** Depolama `NoteRepository` / `CalculationHistoryRepository` portlarının arkasındadır. Özellik modülleri çekirdekte birbirini import etmez; kurallar **ArchUnit** testleriyle otomatik denetlenir.
 
-## Tasarım Sistemi (Atelier Noir & Brass)
+## Tasarım Sistemi (Frost Slate & Ocean Glass)
 
-- **Zemin & Yüzey:** `#0B0B0F` (Obsidian Ink), `#16161E` (Charcoal Noir), `#1D1D27` (Elevated Slate), `#282834` (Kenarlık)
-- **Metin:** `#F4F1EA` (Ana metin), `#9E9B95` (İkincil metin), `#C4624B` (Hata)
-- **Vurgular:** `#D4AF37` (Altın — üzerinde `#0B0B0F` metin), `#C5A880` (Şampanya Pirinç), `#43634C` (Adaçayı)
+- **Ana Zemin (Canvas):** `#1E4363` → `#35678B` → `#4A7DA1` geçişli derin okyanus/arduvaz gradyanı ve `GaussianBlur` ışık katmanı
+- **Cam Yüzeyler:** Açık buzlu cam kartlar (`rgba(226, 236, 245, 0.80)` / `rgba(238, 245, 251, 0.88)`), koyu cam paneller (`rgba(18, 42, 64, 0.55)`) ve `1px` yarı saydam kenarlıklar
+- **Metin & Aksiyon:** Açık kartlarda `#111827` / `#526477`, koyu panellerde `#FFFFFF` / `#B8D0E4`, mat obsidyen (`#111318`) birincil aksiyon hap butonları
+- **Vurgu & Kategori Renkleri:** `#5CB8E6` (Gökyüzü Mavisi), `#34A873` (Zümrüt Yeşili), `#E66A4E` (Mercan Turuncusu), `#F0A830` (Sıcak Kehribar)
 - Ayrıntılı token listesi için [`docs/design-tokens.md`](docs/design-tokens.md) dosyasına bakabilirsiniz.
 
 ## Kurulum ve Çalıştırma

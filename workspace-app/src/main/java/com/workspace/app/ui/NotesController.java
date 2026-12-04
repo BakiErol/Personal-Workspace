@@ -71,10 +71,10 @@ public class NotesController {
     @FXML private Button archiveButton;
     @FXML private Button trashButton;
     @FXML private Button colorDefaultBtn;
-    @FXML private Button colorBrassBtn;
-    @FXML private Button colorSageBtn;
-    @FXML private Button colorRustBtn;
-    @FXML private Button colorSlateBtn;
+    @FXML private Button colorSkyBtn;
+    @FXML private Button colorEmeraldBtn;
+    @FXML private Button colorCoralBtn;
+    @FXML private Button colorAmberBtn;
     @FXML private Label statusLabel;
 
     @FXML private TextField titleField;
@@ -145,6 +145,16 @@ public class NotesController {
         }
         contentArea.positionCaret(contentArea.getText().length());
         contentArea.requestFocus();
+    }
+
+    public void createNewNoteFromShell() {
+        onNewNoteClick();
+    }
+
+    public void applySearchFromShell(String query) {
+        if (searchField != null) {
+            searchField.setText(query == null ? "" : query);
+        }
     }
 
     @FXML
@@ -232,10 +242,10 @@ public class NotesController {
     }
 
     @FXML private void onSelectDefaultColor() { applyColor("DEFAULT"); }
-    @FXML private void onSelectBrassColor()   { applyColor("BRASS"); }
-    @FXML private void onSelectSageColor()    { applyColor("SAGE"); }
-    @FXML private void onSelectRustColor()    { applyColor("RUST"); }
-    @FXML private void onSelectSlateColor()   { applyColor("SLATE"); }
+    @FXML private void onSelectSkyColor()     { applyColor("SKY"); }
+    @FXML private void onSelectEmeraldColor() { applyColor("EMERALD"); }
+    @FXML private void onSelectCoralColor()   { applyColor("CORAL"); }
+    @FXML private void onSelectAmberColor()   { applyColor("AMBER"); }
 
     private void applyColor(String colorName) {
         draftColorName = colorName;
@@ -533,10 +543,10 @@ public class NotesController {
     private void updateColorSwatchSelection(String activeColor) {
         Map<String, Button> swatches = Map.of(
                 "DEFAULT", colorDefaultBtn,
-                "BRASS", colorBrassBtn,
-                "SAGE", colorSageBtn,
-                "RUST", colorRustBtn,
-                "SLATE", colorSlateBtn
+                "SKY", colorSkyBtn,
+                "EMERALD", colorEmeraldBtn,
+                "CORAL", colorCoralBtn,
+                "AMBER", colorAmberBtn
         );
         swatches.forEach((name, btn) -> {
             btn.getStyleClass().remove("color-swatch-selected");

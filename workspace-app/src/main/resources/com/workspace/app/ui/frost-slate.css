@@ -1,0 +1,858 @@
+/* ===== FROST SLATE & OCEAN GLASS — TEK KAYNAK TEMA TOKENLARI ===== */
+.root {
+    /* Ana Zemin Gradyanı */
+    -bg-canvas-gradient: linear-gradient(from 0% 0% to 100% 100%, #1E4363 0%, #35678B 50%, #4A7DA1 100%);
+    -bg-canvas-deep: #1E4363;
+
+    /* Açık Buzlu Cam Yüzeyler */
+    -glass-card: rgba(226, 236, 245, 0.80);
+    -glass-card-elevated: rgba(238, 245, 251, 0.88);
+    -glass-card-hover: rgba(238, 245, 251, 0.96);
+    -glass-card-pressed: rgba(210, 224, 238, 0.92);
+
+    /* Koyu Cam Paneller (Sidebar & Arama Çubuğu) */
+    -glass-dark: rgba(18, 42, 64, 0.55);
+    -glass-dark-elevated: rgba(18, 42, 64, 0.72);
+    -glass-dark-hover: rgba(255, 255, 255, 0.12);
+    -glass-dark-active: rgba(238, 245, 251, 0.20);
+
+    /* Cam Kenarlıklar */
+    -border-glass-light: rgba(255, 255, 255, 0.25);
+    -border-glass-dark: rgba(255, 255, 255, 0.14);
+    -border-subtle: rgba(17, 24, 39, 0.10);
+
+    /* Tipografi Kontrastı */
+    -text-primary: #111827;
+    -text-primary-alt: #162230;
+    -text-secondary: #526477;
+    -text-on-dark: #FFFFFF;
+    -text-on-dark-muted: #B8D0E4;
+    -text-error: #E66A4E;
+
+    /* Birincil Aksiyon (Mat Obsidyen) */
+    -accent-obsidian: #111318;
+    -accent-obsidian-hover: #222730;
+    -accent-obsidian-pressed: #07080B;
+
+    /* Vurgu ve Kategori Renkleri */
+    -accent-sky: #5CB8E6;
+    -accent-sky-hover: #73C5EE;
+    -accent-sky-pressed: #429FCC;
+
+    -accent-emerald: #34A873;
+    -accent-emerald-hover: #42B982;
+    -accent-emerald-pressed: #278C5E;
+
+    -accent-coral: #E66A4E;
+    -accent-coral-hover: #EE7E65;
+    -accent-coral-pressed: #CA5237;
+
+    -accent-amber: #F0A830;
+    -accent-amber-hover: #F5B84F;
+    -accent-amber-pressed: #D48E1A;
+
+    /* Not Kartı Renk Tokenları (NoteColor enum ile birebir uyumlu) */
+    -note-default: #64748B;
+    -note-sky: #5CB8E6;
+    -note-emerald: #34A873;
+    -note-coral: #E66A4E;
+    -note-amber: #F0A830;
+
+    -font-family-body: "Segoe UI", "Inter", sans-serif;
+    -fx-background-color: -bg-canvas-gradient;
+    -fx-font-family: -font-family-body;
+}
+
+/* ===== UYGULAMA KABUĞU (FROST SLATE & OCEAN GLASS) ===== */
+.root-pane {
+    -fx-background-color: transparent;
+}
+
+.ambient-backdrop {
+    -fx-background-color: -bg-canvas-gradient;
+}
+
+.ambient-orb-primary {
+    -fx-background-color: rgba(92, 184, 230, 0.28);
+    -fx-background-radius: 999;
+}
+
+.ambient-orb-secondary {
+    -fx-background-color: rgba(52, 168, 115, 0.18);
+    -fx-background-radius: 999;
+}
+
+.app-shell-container {
+    -fx-padding: 18;
+    -fx-spacing: 18;
+}
+
+/* Sol Kenar Çubuğu (Koyu Cam Panel) */
+.glass-sidebar {
+    -fx-background-color: -glass-dark;
+    -fx-border-color: -border-glass-dark;
+    -fx-border-width: 1;
+    -fx-background-radius: 22;
+    -fx-border-radius: 22;
+    -fx-padding: 20 16 20 16;
+    -fx-spacing: 14;
+    -fx-effect: dropshadow(gaussian, rgba(10, 24, 38, 0.28), 24, 0.1, 0, 8);
+}
+
+.sidebar-brand-title {
+    -fx-text-fill: -text-on-dark;
+    -fx-font-size: 17px;
+    -fx-font-weight: bold;
+}
+
+.sidebar-brand-subtitle {
+    -fx-text-fill: -text-on-dark-muted;
+    -fx-font-size: 11px;
+}
+
+.sidebar-section-label {
+    -fx-text-fill: -text-on-dark-muted;
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-padding: 8 8 2 8;
+}
+
+.sidebar-nav-btn {
+    -fx-background-color: transparent;
+    -fx-text-fill: -text-on-dark-muted;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-padding: 10 14 10 14;
+    -fx-background-radius: 999;
+    -fx-border-radius: 999;
+    -fx-border-color: transparent;
+    -fx-border-width: 1;
+    -fx-cursor: hand;
+}
+
+.sidebar-nav-btn:hover {
+    -fx-background-color: -glass-dark-hover;
+    -fx-text-fill: -text-on-dark;
+}
+
+.sidebar-nav-text {
+    -fx-text-fill: -text-on-dark-muted;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}
+
+.sidebar-nav-btn:hover .sidebar-nav-text,
+.sidebar-nav-btn.active-tab .sidebar-nav-text {
+    -fx-text-fill: -text-on-dark;
+}
+
+.sidebar-nav-btn.active-tab {
+    -fx-background-color: -glass-dark-active;
+    -fx-border-color: -border-glass-light;
+    -fx-text-fill: -text-on-dark;
+}
+
+.sidebar-badge {
+    -fx-background-color: rgba(255, 255, 255, 0.18);
+    -fx-text-fill: -text-on-dark;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-min-width: 24;
+    -fx-min-height: 22;
+    -fx-alignment: center;
+    -fx-padding: 2 7 2 7;
+    -fx-background-radius: 999;
+}
+
+.sidebar-nav-btn.active-tab .sidebar-badge {
+    -fx-background-color: -accent-sky;
+    -fx-text-fill: -accent-obsidian;
+}
+
+.sidebar-quota-box {
+    -fx-background-color: rgba(255, 255, 255, 0.08);
+    -fx-border-color: -border-glass-dark;
+    -fx-border-width: 1;
+    -fx-background-radius: 16;
+    -fx-border-radius: 16;
+    -fx-padding: 12;
+    -fx-spacing: 8;
+}
+
+.sidebar-quota-title {
+    -fx-text-fill: -text-on-dark;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.sidebar-quota-meta {
+    -fx-text-fill: -text-on-dark-muted;
+    -fx-font-size: 11px;
+}
+
+.sidebar-quota-progress {
+    -fx-accent: -accent-sky;
+    -fx-pref-height: 6;
+}
+
+.sidebar-quota-progress .track {
+    -fx-background-color: rgba(255, 255, 255, 0.14);
+    -fx-background-radius: 999;
+}
+
+.sidebar-quota-progress .bar {
+    -fx-background-color: -accent-sky;
+    -fx-background-radius: 999;
+    -fx-background-insets: 0;
+}
+
+/* Üst Yüzen Araç Çubuğu */
+.workspace-top-bar {
+    -fx-background-color: transparent;
+    -fx-padding: 0 0 4 0;
+    -fx-spacing: 12;
+}
+
+.floating-search-capsule {
+    -fx-background-color: -glass-dark;
+    -fx-border-color: -border-glass-dark;
+    -fx-border-width: 1;
+    -fx-background-radius: 999;
+    -fx-border-radius: 999;
+    -fx-padding: 6 12 6 16;
+    -fx-spacing: 10;
+    -fx-effect: dropshadow(gaussian, rgba(10, 24, 38, 0.20), 16, 0.05, 0, 4);
+}
+
+.floating-search-input {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-text-fill: -text-on-dark;
+    -fx-prompt-text-fill: -text-on-dark-muted;
+    -fx-font-size: 13px;
+    -fx-padding: 2 4 2 4;
+}
+
+.shortcut-badge {
+    -fx-background-color: rgba(255, 255, 255, 0.14);
+    -fx-text-fill: -text-on-dark-muted;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 3 8 3 8;
+    -fx-background-radius: 999;
+}
+
+.top-icon-btn {
+    -fx-background-color: -glass-dark;
+    -fx-border-color: -border-glass-dark;
+    -fx-border-width: 1;
+    -fx-background-radius: 999;
+    -fx-border-radius: 999;
+    -fx-text-fill: -text-on-dark;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-min-width: 38;
+    -fx-min-height: 38;
+    -fx-max-width: 38;
+    -fx-max-height: 38;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, rgba(10, 24, 38, 0.18), 12, 0.05, 0, 3);
+}
+
+.top-icon-btn:hover {
+    -fx-background-color: -glass-dark-elevated;
+    -fx-border-color: -border-glass-light;
+}
+
+/* Sayfa Başlığı ve Birincil Aksiyon Hap Butonu */
+.page-header-bar {
+    -fx-padding: 2 2 6 2;
+}
+
+.workspace-title {
+    -fx-text-fill: -text-on-dark;
+    -fx-font-size: 24px;
+    -fx-font-weight: bold;
+}
+
+.workspace-subtitle {
+    -fx-text-fill: -text-on-dark-muted;
+    -fx-font-size: 13px;
+}
+
+.btn-obsidian-pill {
+    -fx-background-color: -accent-obsidian;
+    -fx-text-fill: -text-on-dark;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-padding: 9 18 9 18;
+    -fx-background-radius: 999;
+    -fx-border-radius: 999;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, rgba(17, 19, 24, 0.24), 10, 0.1, 0, 3);
+}
+
+.btn-obsidian-pill:hover {
+    -fx-background-color: -accent-obsidian-hover;
+}
+
+.btn-obsidian-pill:pressed {
+    -fx-background-color: -accent-obsidian-pressed;
+}
+
+/* Ana Çalışma Alanı Cam Kartı */
+.content-glass-surface {
+    -fx-background-color: -glass-card;
+    -fx-border-color: -border-glass-light;
+    -fx-border-width: 1;
+    -fx-background-radius: 22;
+    -fx-border-radius: 22;
+    -fx-padding: 16;
+    -fx-effect: dropshadow(gaussian, rgba(16, 36, 56, 0.18), 22, 0.08, 0, 8);
+}
+
+/* 4 Sütunlu Kompakt Özet / KPI Kartları */
+.kpi-card {
+    -fx-background-color: -glass-card;
+    -fx-border-color: -border-glass-light;
+    -fx-border-width: 1;
+    -fx-background-radius: 18;
+    -fx-border-radius: 18;
+    -fx-padding: 12 14 12 14;
+    -fx-spacing: 6;
+    -fx-effect: dropshadow(gaussian, rgba(16, 36, 56, 0.14), 16, 0.06, 0, 6);
+}
+
+.kpi-card:hover {
+    -fx-background-color: -glass-card-elevated;
+}
+
+.kpi-icon-badge {
+    -fx-min-width: 32;
+    -fx-min-height: 32;
+    -fx-max-width: 32;
+    -fx-max-height: 32;
+    -fx-alignment: center;
+    -fx-background-radius: 10;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -text-on-dark;
+}
+
+.kpi-badge-sky { -fx-background-color: -accent-sky; }
+.kpi-badge-emerald { -fx-background-color: -accent-emerald; }
+.kpi-badge-coral { -fx-background-color: -accent-coral; }
+.kpi-badge-amber { -fx-background-color: -accent-amber; }
+
+.kpi-status-pill {
+    -fx-background-color: rgba(255, 255, 255, 0.55);
+    -fx-text-fill: -text-secondary;
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-padding: 3 8 3 8;
+    -fx-background-radius: 999;
+}
+
+.kpi-value {
+    -fx-text-fill: -text-primary;
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+}
+
+.kpi-label {
+    -fx-text-fill: -text-secondary;
+    -fx-font-size: 11px;
+}
+
+/* ===== HESAP MAKİNESİ STİLLERİ ===== */
+.calc-root {
+    -fx-background-color: transparent;
+    -fx-padding: 16;
+    -fx-spacing: 12;
+}
+
+.display-expression {
+    -fx-text-fill: -text-secondary;
+    -fx-font-size: 13px;
+}
+
+.display-expression-error {
+    -fx-text-fill: -text-error;
+}
+
+.display-result {
+    -fx-text-fill: -text-primary;
+    -fx-font-size: 42px;
+    -fx-font-weight: bold;
+    -fx-padding: 4 0 10 0;
+}
+
+.calc-btn {
+    -fx-background-radius: 14;
+    -fx-border-radius: 14;
+    -fx-border-width: 1;
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+
+.btn-digit {
+    -fx-background-color: -glass-card-elevated;
+    -fx-border-color: -border-glass-light;
+    -fx-text-fill: -text-primary;
+}
+
+.btn-digit:hover {
+    -fx-background-color: -glass-card-hover;
+}
+
+.btn-digit:pressed {
+    -fx-background-color: -glass-card-pressed;
+}
+
+.btn-utility {
+    -fx-background-color: -glass-card;
+    -fx-border-color: -border-subtle;
+    -fx-text-fill: -text-primary-alt;
+}
+
+.btn-utility:hover {
+    -fx-background-color: -glass-card-elevated;
+    -fx-border-color: -accent-sky;
+}
+
+.btn-utility:pressed {
+    -fx-background-color: -glass-card-pressed;
+}
+
+.btn-sage {
+    -fx-background-color: -accent-emerald;
+    -fx-border-color: -border-glass-light;
+    -fx-text-fill: -text-on-dark;
+}
+
+.btn-sage:hover {
+    -fx-background-color: -accent-emerald-hover;
+}
+
+.btn-sage:pressed {
+    -fx-background-color: -accent-emerald-pressed;
+}
+
+.btn-operator {
+    -fx-background-color: -accent-sky;
+    -fx-border-color: -border-glass-light;
+    -fx-text-fill: -text-primary;
+    -fx-font-size: 20px;
+}
+
+.btn-operator:hover {
+    -fx-background-color: -accent-sky-hover;
+}
+
+.btn-operator:pressed {
+    -fx-background-color: -accent-sky-pressed;
+}
+
+.btn-equals {
+    -fx-background-color: -accent-obsidian;
+    -fx-border-color: -border-glass-dark;
+    -fx-text-fill: -text-on-dark;
+    -fx-font-size: 22px;
+}
+
+.btn-equals:hover {
+    -fx-background-color: -accent-obsidian-hover;
+}
+
+.btn-equals:pressed {
+    -fx-background-color: -accent-obsidian-pressed;
+}
+
+.btn-history {
+    -fx-background-color: -glass-card-elevated;
+    -fx-border-color: -border-subtle;
+    -fx-border-radius: 999;
+    -fx-background-radius: 999;
+    -fx-text-fill: -text-primary-alt;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-padding: 6 14 6 14;
+    -fx-cursor: hand;
+}
+
+.btn-history:hover {
+    -fx-border-color: -accent-sky;
+    -fx-background-color: -glass-card-hover;
+}
+
+.history-overlay {
+    -fx-background-color: -glass-card-elevated;
+    -fx-border-color: -border-glass-light;
+    -fx-border-width: 1;
+    -fx-background-radius: 20;
+    -fx-border-radius: 20;
+    -fx-padding: 18;
+    -fx-spacing: 12;
+}
+
+.history-title {
+    -fx-text-fill: -text-primary;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+}
+
+.history-list {
+    -fx-background-color: transparent;
+    -fx-control-inner-background: transparent;
+    -fx-border-color: -border-subtle;
+    -fx-border-radius: 14;
+    -fx-background-radius: 14;
+    -fx-padding: 4;
+}
+
+.history-list .list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: -text-primary;
+    -fx-font-size: 13px;
+    -fx-padding: 10 12 10 12;
+    -fx-border-color: transparent transparent -border-subtle transparent;
+    -fx-border-width: 0 0 1 0;
+}
+
+.history-list .list-cell:filled:hover {
+    -fx-background-color: -glass-card-hover;
+    -fx-text-fill: -text-primary;
+    -fx-cursor: hand;
+}
+
+.history-list .list-cell:filled:selected {
+    -fx-background-color: -accent-obsidian;
+    -fx-text-fill: -text-on-dark;
+}
+
+/* ===== NOTLAR MODÜLÜ STİLLERİ ===== */
+.notes-root {
+    -fx-background-color: transparent;
+}
+
+.notes-sidebar {
+    -fx-background-color: -glass-card-elevated;
+    -fx-border-color: transparent -border-subtle transparent transparent;
+    -fx-border-width: 0 1 0 0;
+    -fx-background-radius: 18 0 0 18;
+    -fx-padding: 16;
+}
+
+.notes-header-title {
+    -fx-text-fill: -text-primary;
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+}
+
+.btn-primary-pill {
+    -fx-background-color: -accent-obsidian;
+    -fx-border-color: transparent;
+    -fx-border-radius: 999;
+    -fx-background-radius: 999;
+    -fx-text-fill: -text-on-dark;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-padding: 6 14 6 14;
+    -fx-cursor: hand;
+}
+
+.btn-primary-pill:hover {
+    -fx-background-color: -accent-obsidian-hover;
+}
+
+.notes-search-field {
+    -fx-background-color: -glass-card-hover;
+    -fx-border-color: -border-subtle;
+    -fx-border-radius: 999;
+    -fx-background-radius: 999;
+    -fx-text-fill: -text-primary;
+    -fx-prompt-text-fill: -text-secondary;
+    -fx-font-size: 13px;
+    -fx-padding: 8 14 8 14;
+}
+
+.notes-search-field:focused {
+    -fx-border-color: -accent-sky;
+}
+
+.filter-pill {
+    -fx-background-color: transparent;
+    -fx-border-color: -border-subtle;
+    -fx-border-radius: 999;
+    -fx-background-radius: 999;
+    -fx-text-fill: -text-secondary;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 5 12 5 12;
+    -fx-cursor: hand;
+}
+
+.filter-pill:selected {
+    -fx-background-color: -accent-obsidian;
+    -fx-border-color: -accent-obsidian;
+    -fx-text-fill: -text-on-dark;
+}
+
+.notes-list {
+    -fx-background-color: transparent;
+    -fx-control-inner-background: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 2 0 0 0;
+}
+
+.notes-list .list-cell {
+    -fx-background-color: transparent;
+    -fx-padding: 4 0 4 0;
+}
+
+.notes-list .list-cell:filled:selected .note-card {
+    -fx-border-color: -accent-obsidian;
+    -fx-background-color: -glass-card-hover;
+}
+
+.note-card {
+    -fx-background-color: -glass-card;
+    -fx-border-color: -border-glass-light;
+    -fx-border-width: 1 1 1 4;
+    -fx-border-radius: 14;
+    -fx-background-radius: 14;
+    -fx-padding: 10 12 10 12;
+    -fx-cursor: hand;
+}
+
+.note-card:hover {
+    -fx-background-color: -glass-card-hover;
+}
+
+.note-card-default { -fx-border-color: -border-subtle -border-subtle -border-subtle -note-default; }
+.note-card-sky     { -fx-border-color: -border-subtle -border-subtle -border-subtle -note-sky; }
+.note-card-emerald { -fx-border-color: -border-subtle -border-subtle -border-subtle -note-emerald; }
+.note-card-coral   { -fx-border-color: -border-subtle -border-subtle -border-subtle -note-coral; }
+.note-card-amber   { -fx-border-color: -border-subtle -border-subtle -border-subtle -note-amber; }
+
+.note-card-title {
+    -fx-text-fill: -text-primary;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}
+
+.note-card-preview {
+    -fx-text-fill: -text-secondary;
+    -fx-font-size: 12px;
+}
+
+.note-card-meta {
+    -fx-text-fill: -accent-sky-pressed;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+
+.note-pin-badge {
+    -fx-background-color: -accent-amber;
+    -fx-text-fill: -text-primary;
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-padding: 2 7 2 7;
+    -fx-background-radius: 999;
+}
+
+.notes-editor {
+    -fx-background-color: transparent;
+    -fx-padding: 18 22 18 22;
+}
+
+.btn-note-action {
+    -fx-background-color: -glass-card-elevated;
+    -fx-border-color: -border-subtle;
+    -fx-border-radius: 999;
+    -fx-background-radius: 999;
+    -fx-text-fill: -text-primary-alt;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-padding: 5 12 5 12;
+    -fx-cursor: hand;
+}
+
+.btn-note-action:hover {
+    -fx-border-color: -accent-sky;
+    -fx-background-color: -glass-card-hover;
+}
+
+.btn-note-action-active {
+    -fx-background-color: -accent-obsidian;
+    -fx-border-color: -accent-obsidian;
+    -fx-border-radius: 999;
+    -fx-background-radius: 999;
+    -fx-text-fill: -text-on-dark;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-padding: 5 12 5 12;
+    -fx-cursor: hand;
+}
+
+.btn-note-danger {
+    -fx-background-color: -glass-card-elevated;
+    -fx-border-color: -border-subtle;
+    -fx-border-radius: 999;
+    -fx-background-radius: 999;
+    -fx-text-fill: -accent-coral-pressed;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-padding: 5 12 5 12;
+    -fx-cursor: hand;
+}
+
+.btn-note-danger:hover {
+    -fx-border-color: -accent-coral;
+    -fx-background-color: -accent-coral;
+    -fx-text-fill: -text-on-dark;
+}
+
+.color-swatch {
+    -fx-min-width: 18;
+    -fx-min-height: 18;
+    -fx-max-width: 18;
+    -fx-max-height: 18;
+    -fx-background-radius: 999;
+    -fx-border-radius: 999;
+    -fx-border-color: -border-glass-light;
+    -fx-border-width: 1.5;
+    -fx-cursor: hand;
+}
+
+.color-swatch-selected {
+    -fx-border-color: -accent-obsidian;
+    -fx-border-width: 2.5;
+}
+
+.swatch-default { -fx-background-color: -note-default; }
+.swatch-sky     { -fx-background-color: -note-sky; }
+.swatch-emerald { -fx-background-color: -note-emerald; }
+.swatch-coral   { -fx-background-color: -note-coral; }
+.swatch-amber   { -fx-background-color: -note-amber; }
+
+.autosave-status {
+    -fx-text-fill: -text-secondary;
+    -fx-font-size: 11px;
+    -fx-padding: 0 0 0 8;
+}
+
+.note-title-input {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent transparent -border-subtle transparent;
+    -fx-border-width: 0 0 1 0;
+    -fx-text-fill: -text-primary;
+    -fx-prompt-text-fill: -text-secondary;
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-padding: 6 0 8 0;
+}
+
+.note-title-input:focused {
+    -fx-border-color: transparent transparent -accent-sky transparent;
+}
+
+.note-tags-container {
+    -fx-padding: 2 0 4 0;
+}
+
+.tag-chip {
+    -fx-background-color: -glass-card-elevated;
+    -fx-border-color: -border-subtle;
+    -fx-border-width: 1;
+    -fx-border-radius: 999;
+    -fx-background-radius: 999;
+    -fx-padding: 3 10 3 10;
+}
+
+.tag-chip:hover {
+    -fx-border-color: -accent-sky;
+}
+
+.tag-chip-label {
+    -fx-text-fill: -text-primary-alt;
+    -fx-font-family: -font-family-body;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+
+.tag-chip-label:hover {
+    -fx-underline: true;
+}
+
+.tag-chip-remove {
+    -fx-background-color: transparent;
+    -fx-text-fill: -text-secondary;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-padding: 0 0 0 2;
+    -fx-cursor: hand;
+}
+
+.tag-chip-remove:hover {
+    -fx-text-fill: -text-error;
+}
+
+.note-content-input {
+    -fx-background-color: -glass-card-elevated;
+    -fx-control-inner-background: -glass-card-elevated;
+    -fx-border-color: -border-glass-light;
+    -fx-border-radius: 16;
+    -fx-background-radius: 16;
+    -fx-text-fill: -text-primary;
+    -fx-prompt-text-fill: -text-secondary;
+    -fx-font-size: 14px;
+    -fx-padding: 12;
+}
+
+.note-content-input:focused {
+    -fx-border-color: -accent-sky;
+}
+
+.scroll-bar:vertical {
+    -fx-background-color: transparent;
+    -fx-pref-width: 6;
+}
+
+.scroll-bar:vertical .thumb {
+    -fx-background-color: rgba(82, 100, 119, 0.35);
+    -fx-background-radius: 999;
+}
+
+/* ===== SVG İKON ŞEKİLLERİ (-fx-shape Harici Kütüphanesiz) ===== */
+.icon-shape {
+    -fx-min-width: 14;
+    -fx-min-height: 14;
+    -fx-pref-width: 14;
+    -fx-pref-height: 14;
+    -fx-max-width: 14;
+    -fx-max-height: 14;
+    -fx-background-color: -text-on-dark-muted;
+}
+
+.icon-pin {
+    -fx-shape: "M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z";
+}
+
+.icon-archive {
+    -fx-shape: "M20 2H4c-1.1 0-2 .9-2 2v3c0 .55.45 1 1 1h1v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8h1c.55 0 1-.45 1-1V4c0-1.1-.9-2-2-2zm-7 11v3h-2v-3H8l4-4 4 4h-3zM4 4h16v3H4V4z";
+}
+
+.icon-trash {
+    -fx-shape: "M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z";
+}
+
+.icon-search {
+    -fx-shape: "M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z";
+}
+
+.icon-close {
+    -fx-shape: "M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z";
+}

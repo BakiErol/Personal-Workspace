@@ -26,10 +26,10 @@ class JsonNoteRepositoryTest {
         JsonNoteRepository writerRepo = new JsonNoteRepository(storageFile);
 
         LocalDateTime createdAt = LocalDateTime.of(2026, 11, 20, 10, 30);
-        Note activePinned = Note.createNew("Mimari Not", "Detaylar #java #hexagonal", NoteColor.BRASS, createdAt);
+        Note activePinned = Note.createNew("Mimari Not", "Detaylar #java #hexagonal", NoteColor.SKY, createdAt);
         activePinned.pin(createdAt.plusMinutes(5));
 
-        Note trashedUntitled = Note.createNew(null, "Silinecek taslak", NoteColor.RUST, createdAt.plusHours(1));
+        Note trashedUntitled = Note.createNew(null, "Silinecek taslak", NoteColor.CORAL, createdAt.plusHours(1));
         trashedUntitled.moveToTrash(createdAt.plusHours(2));
 
         writerRepo.save(activePinned);
@@ -45,7 +45,7 @@ class JsonNoteRepositoryTest {
         assertEquals("Detaylar #java #hexagonal", reloadedPinned.get().content());
         assertTrue(reloadedPinned.get().isPinned());
         assertFalse(reloadedPinned.get().isArchived());
-        assertEquals(NoteColor.BRASS, reloadedPinned.get().color());
+        assertEquals(NoteColor.SKY, reloadedPinned.get().color());
         assertEquals(createdAt, reloadedPinned.get().createdAt());
         assertEquals(createdAt.plusMinutes(5), reloadedPinned.get().updatedAt());
         assertNull(reloadedPinned.get().deletedAt());
@@ -64,7 +64,7 @@ class JsonNoteRepositoryTest {
 
         LocalDateTime now = LocalDateTime.of(2026, 11, 20, 11, 0);
         Note first = Note.createNew("Birinci", "İçerik 1", NoteColor.DEFAULT, now);
-        Note second = Note.createNew("İkinci", "İçerik 2", NoteColor.SAGE, now);
+        Note second = Note.createNew("İkinci", "İçerik 2", NoteColor.EMERALD, now);
 
         repo.save(first);
         repo.save(second);
@@ -106,7 +106,7 @@ class JsonNoteRepositoryTest {
         Path storageFile = tempDir.resolve("notes.json");
         JsonNoteRepository repo = new JsonNoteRepository(storageFile);
 
-        repo.save(Note.createNew("Atomik Test", "İçerik", NoteColor.SLATE, LocalDateTime.now()));
+        repo.save(Note.createNew("Atomik Test", "İçerik", NoteColor.AMBER, LocalDateTime.now()));
 
         try (Stream<Path> files = Files.list(tempDir)) {
             List<String> fileNames = files.map(p -> p.getFileName().toString()).toList();
@@ -129,6 +129,7 @@ class JsonNoteRepositoryTest {
         JsonNoteRepository repo = new JsonNoteRepository(storageFile);
 
         assertEquals(1, repo.findAll().size());
+        assertEquals(NoteColor.AMBER, repo.findAll().get(0).color());
         assertFalse(Files.exists(tempDir.resolve("notes.json.bak")));
     }
 

@@ -144,6 +144,10 @@ public class CalculatorController {
         }
     }
 
+    public void sendResultToNoteFromShell() {
+        onSendToNoteClick();
+    }
+
     @FXML
     private void onSendToNoteClick() {
         String result = displayLabel.getText();
