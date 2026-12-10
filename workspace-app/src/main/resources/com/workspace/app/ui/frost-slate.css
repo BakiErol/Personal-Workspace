@@ -83,8 +83,8 @@
 }
 
 .app-shell-container {
-    -fx-padding: 18;
-    -fx-spacing: 18;
+    -fx-padding: 10 14 10 14;
+    -fx-spacing: 14;
 }
 
 /* Sol Kenar Çubuğu (Koyu Cam Panel) */
@@ -103,11 +103,6 @@
     -fx-text-fill: -text-on-dark;
     -fx-font-size: 17px;
     -fx-font-weight: bold;
-}
-
-.sidebar-brand-subtitle {
-    -fx-text-fill: -text-on-dark-muted;
-    -fx-font-size: 11px;
 }
 
 .sidebar-section-label {
@@ -169,135 +164,20 @@
     -fx-text-fill: -accent-obsidian;
 }
 
-.sidebar-quota-box {
-    -fx-background-color: rgba(255, 255, 255, 0.08);
-    -fx-border-color: -border-glass-dark;
-    -fx-border-width: 1;
-    -fx-background-radius: 16;
-    -fx-border-radius: 16;
-    -fx-padding: 12;
-    -fx-spacing: 8;
-}
-
-.sidebar-quota-title {
-    -fx-text-fill: -text-on-dark;
-    -fx-font-size: 12px;
-    -fx-font-weight: bold;
-}
-
-.sidebar-quota-meta {
-    -fx-text-fill: -text-on-dark-muted;
-    -fx-font-size: 11px;
-}
-
-.sidebar-quota-progress {
-    -fx-accent: -accent-sky;
-    -fx-pref-height: 6;
-}
-
-.sidebar-quota-progress .track {
-    -fx-background-color: rgba(255, 255, 255, 0.14);
-    -fx-background-radius: 999;
-}
-
-.sidebar-quota-progress .bar {
-    -fx-background-color: -accent-sky;
-    -fx-background-radius: 999;
-    -fx-background-insets: 0;
-}
-
-/* Üst Yüzen Araç Çubuğu */
-.workspace-top-bar {
-    -fx-background-color: transparent;
-    -fx-padding: 0 0 4 0;
-    -fx-spacing: 12;
-}
-
-.floating-search-capsule {
-    -fx-background-color: -glass-dark;
-    -fx-border-color: -border-glass-dark;
-    -fx-border-width: 1;
-    -fx-background-radius: 999;
-    -fx-border-radius: 999;
-    -fx-padding: 6 12 6 16;
-    -fx-spacing: 10;
-    -fx-effect: dropshadow(gaussian, rgba(10, 24, 38, 0.20), 16, 0.05, 0, 4);
-}
-
-.floating-search-input {
-    -fx-background-color: transparent;
-    -fx-border-color: transparent;
-    -fx-text-fill: -text-on-dark;
-    -fx-prompt-text-fill: -text-on-dark-muted;
-    -fx-font-size: 13px;
-    -fx-padding: 2 4 2 4;
-}
-
-.shortcut-badge {
-    -fx-background-color: rgba(255, 255, 255, 0.14);
-    -fx-text-fill: -text-on-dark-muted;
-    -fx-font-size: 11px;
-    -fx-font-weight: bold;
-    -fx-padding: 3 8 3 8;
-    -fx-background-radius: 999;
-}
-
-.top-icon-btn {
-    -fx-background-color: -glass-dark;
-    -fx-border-color: -border-glass-dark;
-    -fx-border-width: 1;
-    -fx-background-radius: 999;
-    -fx-border-radius: 999;
-    -fx-text-fill: -text-on-dark;
-    -fx-font-size: 13px;
-    -fx-font-weight: bold;
-    -fx-min-width: 38;
-    -fx-min-height: 38;
-    -fx-max-width: 38;
-    -fx-max-height: 38;
-    -fx-cursor: hand;
-    -fx-effect: dropshadow(gaussian, rgba(10, 24, 38, 0.18), 12, 0.05, 0, 3);
-}
-
-.top-icon-btn:hover {
-    -fx-background-color: -glass-dark-elevated;
-    -fx-border-color: -border-glass-light;
-}
-
-/* Sayfa Başlığı ve Birincil Aksiyon Hap Butonu */
+/* Sayfa Başlığı */
 .page-header-bar {
-    -fx-padding: 2 2 6 2;
+    -fx-padding: 0 2 2 2;
 }
 
 .workspace-title {
     -fx-text-fill: -text-on-dark;
-    -fx-font-size: 24px;
+    -fx-font-size: 20px;
     -fx-font-weight: bold;
 }
 
 .workspace-subtitle {
     -fx-text-fill: -text-on-dark-muted;
-    -fx-font-size: 13px;
-}
-
-.btn-obsidian-pill {
-    -fx-background-color: -accent-obsidian;
-    -fx-text-fill: -text-on-dark;
     -fx-font-size: 12px;
-    -fx-font-weight: bold;
-    -fx-padding: 9 18 9 18;
-    -fx-background-radius: 999;
-    -fx-border-radius: 999;
-    -fx-cursor: hand;
-    -fx-effect: dropshadow(gaussian, rgba(17, 19, 24, 0.24), 10, 0.1, 0, 3);
-}
-
-.btn-obsidian-pill:hover {
-    -fx-background-color: -accent-obsidian-hover;
-}
-
-.btn-obsidian-pill:pressed {
-    -fx-background-color: -accent-obsidian-pressed;
 }
 
 /* Ana Çalışma Alanı Cam Kartı */
@@ -307,61 +187,8 @@
     -fx-border-width: 1;
     -fx-background-radius: 22;
     -fx-border-radius: 22;
-    -fx-padding: 16;
+    -fx-padding: 10;
     -fx-effect: dropshadow(gaussian, rgba(16, 36, 56, 0.18), 22, 0.08, 0, 8);
-}
-
-/* 4 Sütunlu Kompakt Özet / KPI Kartları */
-.kpi-card {
-    -fx-background-color: -glass-card;
-    -fx-border-color: -border-glass-light;
-    -fx-border-width: 1;
-    -fx-background-radius: 18;
-    -fx-border-radius: 18;
-    -fx-padding: 12 14 12 14;
-    -fx-spacing: 6;
-    -fx-effect: dropshadow(gaussian, rgba(16, 36, 56, 0.14), 16, 0.06, 0, 6);
-}
-
-.kpi-card:hover {
-    -fx-background-color: -glass-card-elevated;
-}
-
-.kpi-icon-badge {
-    -fx-min-width: 32;
-    -fx-min-height: 32;
-    -fx-max-width: 32;
-    -fx-max-height: 32;
-    -fx-alignment: center;
-    -fx-background-radius: 10;
-    -fx-font-size: 13px;
-    -fx-font-weight: bold;
-    -fx-text-fill: -text-on-dark;
-}
-
-.kpi-badge-sky { -fx-background-color: -accent-sky; }
-.kpi-badge-emerald { -fx-background-color: -accent-emerald; }
-.kpi-badge-coral { -fx-background-color: -accent-coral; }
-.kpi-badge-amber { -fx-background-color: -accent-amber; }
-
-.kpi-status-pill {
-    -fx-background-color: rgba(255, 255, 255, 0.55);
-    -fx-text-fill: -text-secondary;
-    -fx-font-size: 10px;
-    -fx-font-weight: bold;
-    -fx-padding: 3 8 3 8;
-    -fx-background-radius: 999;
-}
-
-.kpi-value {
-    -fx-text-fill: -text-primary;
-    -fx-font-size: 22px;
-    -fx-font-weight: bold;
-}
-
-.kpi-label {
-    -fx-text-fill: -text-secondary;
-    -fx-font-size: 11px;
 }
 
 /* ===== HESAP MAKİNESİ STİLLERİ ===== */
@@ -541,7 +368,7 @@
     -fx-border-color: transparent -border-subtle transparent transparent;
     -fx-border-width: 0 1 0 0;
     -fx-background-radius: 18 0 0 18;
-    -fx-padding: 16;
+    -fx-padding: 12;
 }
 
 .notes-header-title {
@@ -664,7 +491,7 @@
 
 .notes-editor {
     -fx-background-color: transparent;
-    -fx-padding: 18 22 18 22;
+    -fx-padding: 10 16 12 16;
 }
 
 .btn-note-action {
@@ -714,28 +541,59 @@
     -fx-text-fill: -text-on-dark;
 }
 
-.color-swatch {
-    -fx-min-width: 18;
-    -fx-min-height: 18;
-    -fx-max-width: 18;
-    -fx-max-height: 18;
+.note-card-more-btn {
+    -fx-background-color: transparent;
+    -fx-text-fill: -text-secondary;
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-padding: 0 6 0 6;
+    -fx-min-width: 24;
+    -fx-min-height: 22;
     -fx-background-radius: 999;
-    -fx-border-radius: 999;
-    -fx-border-color: -border-glass-light;
-    -fx-border-width: 1.5;
     -fx-cursor: hand;
 }
 
-.color-swatch-selected {
-    -fx-border-color: -accent-obsidian;
-    -fx-border-width: 2.5;
+.note-card-more-btn:hover {
+    -fx-background-color: rgba(17, 24, 39, 0.08);
+    -fx-text-fill: -text-primary;
 }
 
-.swatch-default { -fx-background-color: -note-default; }
-.swatch-sky     { -fx-background-color: -note-sky; }
-.swatch-emerald { -fx-background-color: -note-emerald; }
-.swatch-coral   { -fx-background-color: -note-coral; }
-.swatch-amber   { -fx-background-color: -note-amber; }
+.popup-transparent-root {
+    -fx-background-color: transparent;
+}
+
+.context-menu.note-card-menu,
+.note-card-menu {
+    -fx-background-color: #EEF5FB;
+    -fx-background-insets: 0;
+    -fx-border-color: -border-subtle;
+    -fx-border-width: 1;
+    -fx-background-radius: 12;
+    -fx-border-radius: 12;
+    -fx-padding: 4;
+}
+
+.note-card-menu .menu-item {
+    -fx-background-color: transparent;
+    -fx-background-radius: 8;
+    -fx-padding: 6 14 6 14;
+}
+
+.note-card-menu .menu-item .label {
+    -fx-text-fill: -text-primary;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.note-card-menu .menu-item:focused,
+.note-card-menu .menu-item:hover {
+    -fx-background-color: -accent-obsidian;
+}
+
+.note-card-menu .menu-item:focused .label,
+.note-card-menu .menu-item:hover .label {
+    -fx-text-fill: -text-on-dark;
+}
 
 .autosave-status {
     -fx-text-fill: -text-secondary;
@@ -749,9 +607,9 @@
     -fx-border-width: 0 0 1 0;
     -fx-text-fill: -text-primary;
     -fx-prompt-text-fill: -text-secondary;
-    -fx-font-size: 22px;
+    -fx-font-size: 20px;
     -fx-font-weight: bold;
-    -fx-padding: 6 0 8 0;
+    -fx-padding: 2 0 6 0;
 }
 
 .note-title-input:focused {

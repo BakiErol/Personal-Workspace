@@ -21,19 +21,14 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
-import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBase;
 import javafx.scene.control.ComboBoxBase;
 import javafx.scene.control.Label;
-import javafx.scene.control.ProgressBar;
-import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.effect.GaussianBlur;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.MouseEvent;
-import javafx.scene.layout.ColumnConstraints;
-import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
@@ -50,8 +45,6 @@ import java.time.Clock;
 import java.util.List;
 
 public class WorkspaceDesktopApp extends Application {
-
-    private static final int STORAGE_QUOTA_TARGET = 100;
 
     @Override
     public void start(Stage primaryStage) throws IOException {
@@ -115,10 +108,7 @@ public class WorkspaceDesktopApp extends Application {
         Label brandTitle = new Label("Personal Workspace");
         brandTitle.getStyleClass().add("sidebar-brand-title");
 
-        Label brandSubtitle = new Label("Life OS • Frost Slate");
-        brandSubtitle.getStyleClass().add("sidebar-brand-subtitle");
-
-        VBox brandBox = new VBox(2, brandTitle, brandSubtitle);
+        VBox brandBox = new VBox(brandTitle);
 
         Label sectionLabel = new Label("ÇALIŞMA ALANI");
         sectionLabel.getStyleClass().add("sidebar-section-label");
@@ -131,57 +121,12 @@ public class WorkspaceDesktopApp extends Application {
         calcNavBadge.getStyleClass().add("sidebar-badge");
         ToggleButton calculatorTabButton = createSidebarNavButton("Hesap Makinesi", calcNavBadge, false);
 
-        Region sidebarSpacer = new Region();
-        VBox.setVgrow(sidebarSpacer, Priority.ALWAYS);
-
-        Label quotaTitle = new Label("Not Kapasitesi");
-        quotaTitle.getStyleClass().add("sidebar-quota-title");
-        ProgressBar quotaProgress = new ProgressBar(0.0);
-        quotaProgress.setMaxWidth(Double.MAX_VALUE);
-        quotaProgress.getStyleClass().add("sidebar-quota-progress");
-        Label quotaMeta = new Label("0 aktif / 0 toplam");
-        quotaMeta.getStyleClass().add("sidebar-quota-meta");
-
-        VBox quotaBox = new VBox(quotaTitle, quotaProgress, quotaMeta);
-        quotaBox.getStyleClass().add("sidebar-quota-box");
-
-        VBox sidebar = new VBox(brandBox, sectionLabel, notesTabButton, calculatorTabButton, sidebarSpacer, quotaBox);
+        VBox sidebar = new VBox(brandBox, sectionLabel, notesTabButton, calculatorTabButton);
         sidebar.setPrefWidth(238);
         sidebar.setMinWidth(220);
         sidebar.getStyleClass().add("glass-sidebar");
 
-        // ===== ÜST YÜZEN ARAÇ ÇUBUĞU =====
-        Region searchIcon = new Region();
-        searchIcon.getStyleClass().addAll("icon-shape", "icon-search");
-
-        TextField globalSearchField = new TextField();
-        globalSearchField.setPromptText("Notlarda ara veya #etiket yaz...");
-        globalSearchField.getStyleClass().add("floating-search-input");
-        HBox.setHgrow(globalSearchField, Priority.ALWAYS);
-
-        Label shortcutBadge = new Label("Ctrl+K");
-        shortcutBadge.getStyleClass().add("shortcut-badge");
-
-        HBox searchCapsule = new HBox(10, searchIcon, globalSearchField, shortcutBadge);
-        searchCapsule.setAlignment(Pos.CENTER_LEFT);
-        searchCapsule.setPrefWidth(380);
-        searchCapsule.setMaxWidth(460);
-        searchCapsule.getStyleClass().add("floating-search-capsule");
-
-        Region topSpacer = new Region();
-        HBox.setHgrow(topSpacer, Priority.ALWAYS);
-
-        Button quickNewNoteIconBtn = new Button("+");
-        quickNewNoteIconBtn.getStyleClass().add("top-icon-btn");
-
-        Button quickCalcIconBtn = new Button("=");
-        quickCalcIconBtn.getStyleClass().add("top-icon-btn");
-
-        HBox topBar = new HBox(12, searchCapsule, topSpacer, quickNewNoteIconBtn, quickCalcIconBtn);
-        topBar.setAlignment(Pos.CENTER_LEFT);
-        topBar.getStyleClass().add("workspace-top-bar");
-
-        // ===== SAYFA BAŞLIĞI VE BİRİNCİL AKSİYON =====
+        // ===== SAYFA BAŞLIĞI =====
         Label workspaceTitle = new Label("Notlar");
         workspaceTitle.getStyleClass().add("workspace-title");
 
@@ -190,13 +135,7 @@ public class WorkspaceDesktopApp extends Application {
 
         VBox titleGroup = new VBox(2, workspaceTitle, workspaceSubtitle);
 
-        Region headerSpacer = new Region();
-        HBox.setHgrow(headerSpacer, Priority.ALWAYS);
-
-        Button primaryActionBtn = new Button("+ Yeni Not");
-        primaryActionBtn.getStyleClass().add("btn-obsidian-pill");
-
-        HBox pageHeaderBar = new HBox(12, titleGroup, headerSpacer, primaryActionBtn);
+        HBox pageHeaderBar = new HBox(12, titleGroup);
         pageHeaderBar.setAlignment(Pos.CENTER_LEFT);
         pageHeaderBar.getStyleClass().add("page-header-bar");
 
@@ -205,30 +144,10 @@ public class WorkspaceDesktopApp extends Application {
         workspaceContentCard.getStyleClass().add("content-glass-surface");
         VBox.setVgrow(workspaceContentCard, Priority.ALWAYS);
 
-        // ===== 4 SÜTUNLU KOMPAKT ÖZET / KPI KARTLARI =====
-        Label activeKpiValue = new Label("0");
-        Label pinnedKpiValue = new Label("0");
-        Label archiveTrashKpiValue = new Label("0");
-        Label calcKpiValue = new Label("0");
-
-        GridPane kpiGrid = new GridPane();
-        kpiGrid.setHgap(12);
-        for (int i = 0; i < 4; i++) {
-            ColumnConstraints col = new ColumnConstraints();
-            col.setPercentWidth(25.0);
-            col.setHgrow(Priority.ALWAYS);
-            kpiGrid.getColumnConstraints().add(col);
-        }
-
-        kpiGrid.add(createKpiCard("N", "kpi-badge-sky", "Aktif", activeKpiValue, "Aktif notlar"), 0, 0);
-        kpiGrid.add(createKpiCard("S", "kpi-badge-amber", "Sabit", pinnedKpiValue, "Sabitlenen notlar"), 1, 0);
-        kpiGrid.add(createKpiCard("A", "kpi-badge-coral", "Saklı", archiveTrashKpiValue, "Arşiv ve çöp kutusu"), 2, 0);
-        kpiGrid.add(createKpiCard("=", "kpi-badge-emerald", "Geçmiş", calcKpiValue, "Kaydedilen hesaplamalar"), 3, 0);
-
-        VBox mainColumn = new VBox(14, topBar, pageHeaderBar, workspaceContentCard, kpiGrid);
+        VBox mainColumn = new VBox(8, pageHeaderBar, workspaceContentCard);
         HBox.setHgrow(mainColumn, Priority.ALWAYS);
 
-        HBox appShell = new HBox(18, sidebar, mainColumn);
+        HBox appShell = new HBox(14, sidebar, mainColumn);
         appShell.getStyleClass().add("app-shell-container");
 
         // ===== BUZLU CAM DERİNLİĞİ İÇİN ARKA PLAN BLUR KATMANI =====
@@ -238,25 +157,11 @@ public class WorkspaceDesktopApp extends Application {
 
         // Canlı metrik güncelleme yardımcısı
         Runnable refreshMetrics = () -> {
-            List<NoteView> activeNotes = noteService.listActive();
-            int activeCount = activeNotes.size();
-            long pinnedCount = activeNotes.stream().filter(NoteView::pinned).count();
-            int archivedCount = noteService.listArchived().size();
-            int trashedCount = noteService.listTrashed().size();
-            int totalNotes = activeCount + archivedCount + trashedCount;
+            int activeCount = noteService.listActive().size();
             int calcCount = calculatorService.getRecentHistory(500).size();
 
             notesNavBadge.setText(String.valueOf(activeCount));
             calcNavBadge.setText(String.valueOf(calcCount));
-
-            activeKpiValue.setText(String.valueOf(activeCount));
-            pinnedKpiValue.setText(String.valueOf(pinnedCount));
-            archiveTrashKpiValue.setText(String.valueOf(archivedCount + trashedCount));
-            calcKpiValue.setText(String.valueOf(calcCount));
-
-            double ratio = Math.min(1.0, (double) totalNotes / STORAGE_QUOTA_TARGET);
-            quotaProgress.setProgress(ratio);
-            quotaMeta.setText(activeCount + " aktif / " + totalNotes + " toplam not");
         };
         refreshMetrics.run();
 
@@ -273,7 +178,6 @@ public class WorkspaceDesktopApp extends Application {
             calculatorTabButton.getStyleClass().remove("active-tab");
             workspaceTitle.setText("Notlar");
             workspaceSubtitle.setText("Günlük düşünceler, etiketli notlar ve hızlı fikirler");
-            primaryActionBtn.setText("+ Yeni Not");
             workspaceContentCard.getChildren().setAll(notesView);
             notesView.requestFocus();
         });
@@ -285,33 +189,8 @@ public class WorkspaceDesktopApp extends Application {
             notesTabButton.getStyleClass().remove("active-tab");
             workspaceTitle.setText("Hesap Makinesi");
             workspaceSubtitle.setText("Hassas hesaplamalar ve tek tıkla nota aktarım");
-            primaryActionBtn.setText("Sonucu Nota Aktar");
             workspaceContentCard.getChildren().setAll(calculatorView);
             calculatorView.requestFocus();
-        });
-
-        primaryActionBtn.setOnAction(event -> {
-            if (notesTabButton.isSelected()) {
-                notesController.createNewNoteFromShell();
-            } else {
-                calculatorController.sendResultToNoteFromShell();
-            }
-        });
-
-        quickNewNoteIconBtn.setOnAction(event -> {
-            if (!notesTabButton.isSelected()) {
-                notesTabButton.fire();
-            }
-            notesController.createNewNoteFromShell();
-        });
-
-        quickCalcIconBtn.setOnAction(event -> calculatorTabButton.fire());
-
-        globalSearchField.textProperty().addListener((obs, oldVal, newVal) -> {
-            if (!notesTabButton.isSelected() && newVal != null && !newVal.isBlank()) {
-                notesTabButton.fire();
-            }
-            notesController.applySearchFromShell(newVal);
         });
 
         Scene scene = new Scene(root, 1180, 780);
@@ -331,8 +210,10 @@ public class WorkspaceDesktopApp extends Application {
                 event.consume();
                 return;
             } else if (event.isControlDown() && event.getCode() == KeyCode.K) {
-                globalSearchField.requestFocus();
-                globalSearchField.selectAll();
+                if (!notesTabButton.isSelected()) {
+                    notesTabButton.fire();
+                }
+                notesController.focusSearchFromShell();
                 event.consume();
                 return;
             }
@@ -385,35 +266,6 @@ public class WorkspaceDesktopApp extends Application {
             btn.getStyleClass().add("active-tab");
         }
         return btn;
-    }
-
-    private VBox createKpiCard(
-            String iconGlyph,
-            String badgeStyleClass,
-            String statusText,
-            Label valueLabel,
-            String descriptionText
-    ) {
-        Label iconBadge = new Label(iconGlyph);
-        iconBadge.getStyleClass().addAll("kpi-icon-badge", badgeStyleClass);
-
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-
-        Label statusPill = new Label(statusText);
-        statusPill.getStyleClass().add("kpi-status-pill");
-
-        HBox topRow = new HBox(8, iconBadge, spacer, statusPill);
-        topRow.setAlignment(Pos.CENTER_LEFT);
-
-        valueLabel.getStyleClass().add("kpi-value");
-
-        Label descLabel = new Label(descriptionText);
-        descLabel.getStyleClass().add("kpi-label");
-
-        VBox card = new VBox(topRow, valueLabel, descLabel);
-        card.getStyleClass().add("kpi-card");
-        return card;
     }
 
     private Pane createAmbientBackdrop() {

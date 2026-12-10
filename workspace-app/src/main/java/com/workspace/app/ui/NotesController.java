@@ -11,10 +11,14 @@ import com.workspace.core.notes.service.NoteService;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
+import javafx.geometry.Side;
 import javafx.scene.control.Button;
+import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
@@ -42,6 +46,7 @@ import java.util.stream.Collectors;
 
 import javafx.scene.control.OverrunStyle;
 import javafx.scene.layout.Region;
+import javafx.scene.paint.Color;
 
 public class NotesController {
 
@@ -55,7 +60,6 @@ public class NotesController {
     private final PauseTransition emptyTrashConfirmTimer = new PauseTransition(Duration.seconds(3));
 
     private UUID selectedNoteId;
-    private String draftColorName = "DEFAULT";
     private boolean isPopulatingEditor = false;
     private boolean hasPendingChanges = false;
     private boolean awaitingEmptyTrashConfirm = false;
@@ -67,14 +71,6 @@ public class NotesController {
     @FXML private Button emptyTrashBtn;
     @FXML private ListView<NoteView> notesListView;
 
-    @FXML private Button pinButton;
-    @FXML private Button archiveButton;
-    @FXML private Button trashButton;
-    @FXML private Button colorDefaultBtn;
-    @FXML private Button colorSkyBtn;
-    @FXML private Button colorEmeraldBtn;
-    @FXML private Button colorCoralBtn;
-    @FXML private Button colorAmberBtn;
     @FXML private Label statusLabel;
 
     @FXML private TextField titleField;
@@ -151,9 +147,10 @@ public class NotesController {
         onNewNoteClick();
     }
 
-    public void applySearchFromShell(String query) {
+    public void focusSearchFromShell() {
         if (searchField != null) {
-            searchField.setText(query == null ? "" : query);
+            searchField.requestFocus();
+            searchField.selectAll();
         }
     }
 
@@ -197,63 +194,6 @@ public class NotesController {
         clearEditorForNewNote();
         refreshList(false);
         statusLabel.setText(deletedCount + " not kalıcı silindi");
-    }
-
-    @FXML
-    private void onPinToggleClick() {
-        if (selectedNoteId == null) {
-            return;
-        }
-        flushPendingAutosave();
-        NoteView current = findNoteInList(selectedNoteId);
-        if (current != null && current.pinned()) {
-            noteService.unpin(selectedNoteId);
-        } else {
-            noteService.pin(selectedNoteId);
-        }
-    }
-
-    @FXML
-    private void onArchiveToggleClick() {
-        if (selectedNoteId == null) {
-            return;
-        }
-        flushPendingAutosave();
-        NoteView current = findNoteInList(selectedNoteId);
-        if (current != null && current.archived()) {
-            noteService.unarchive(selectedNoteId);
-        } else {
-            noteService.archive(selectedNoteId);
-        }
-    }
-
-    @FXML
-    private void onTrashToggleClick() {
-        if (selectedNoteId == null) {
-            return;
-        }
-        flushPendingAutosave();
-        NoteView current = findNoteInList(selectedNoteId);
-        if (current != null && current.trashed()) {
-            noteService.restore(selectedNoteId);
-        } else {
-            noteService.moveToTrash(selectedNoteId);
-        }
-    }
-
-    @FXML private void onSelectDefaultColor() { applyColor("DEFAULT"); }
-    @FXML private void onSelectSkyColor()     { applyColor("SKY"); }
-    @FXML private void onSelectEmeraldColor() { applyColor("EMERALD"); }
-    @FXML private void onSelectCoralColor()   { applyColor("CORAL"); }
-    @FXML private void onSelectAmberColor()   { applyColor("AMBER"); }
-
-    private void applyColor(String colorName) {
-        draftColorName = colorName;
-        updateColorSwatchSelection(colorName);
-        if (selectedNoteId != null) {
-            flushPendingAutosave();
-            noteService.setColor(selectedNoteId, colorName);
-        }
     }
 
     private void setupEmptyTrashConfirmTimer() {
@@ -330,11 +270,10 @@ public class NotesController {
                     statusLabel.setText("Hazır");
                     return;
                 }
-                NoteView created = noteService.createNote(new CreateNoteRequest(title, content, draftColorName, new LinkedHashSet<>(draftTags)));
+                NoteView created = noteService.createNote(new CreateNoteRequest(title, content, "DEFAULT", new LinkedHashSet<>(draftTags)));
                 selectedNoteId = created.id();
                 draftTags.clear();
                 rebuildTagChips(created.tags(), created.id());
-                updateActionButtons(created);
             } else {
                 NoteView updated = noteService.updateNote(selectedNoteId, new UpdateNoteRequest(title, content));
                 rebuildTagChips(updated.tags(), updated.id());
@@ -387,9 +326,7 @@ public class NotesController {
             if (selectedNoteId != null && selectedNoteId.equals(event.note().id())) {
                 NoteView refreshed = findNoteInList(selectedNoteId);
                 if (refreshed != null) {
-                    updateActionButtons(refreshed);
                     rebuildTagChips(refreshed.tags(), refreshed.id());
-                    updateColorSwatchSelection(refreshed.colorName());
                 } else {
                     clearEditorForNewNote();
                 }
@@ -450,12 +387,9 @@ public class NotesController {
         isPopulatingEditor = true;
         try {
             selectedNoteId = note.id();
-            draftColorName = note.colorName();
             titleField.setText(note.title());
             contentArea.setText(note.content());
             rebuildTagChips(note.tags(), note.id());
-            updateActionButtons(note);
-            updateColorSwatchSelection(note.colorName());
             statusLabel.setText("Son güncelleme: " + note.updatedAt().format(TIME_FORMATTER));
         } finally {
             isPopulatingEditor = false;
@@ -467,13 +401,10 @@ public class NotesController {
         try {
             notesListView.getSelectionModel().clearSelection();
             selectedNoteId = null;
-            draftColorName = "DEFAULT";
             draftTags.clear();
             titleField.clear();
             contentArea.clear();
             tagsContainer.getChildren().clear();
-            updateColorSwatchSelection("DEFAULT");
-            resetActionButtonsForDraft();
             statusLabel.setText("Yeni not");
         } finally {
             isPopulatingEditor = false;
@@ -515,45 +446,48 @@ public class NotesController {
         }
     }
 
-    private void updateActionButtons(NoteView note) {
-        pinButton.setDisable(note.trashed());
-        archiveButton.setDisable(note.trashed());
-        trashButton.setDisable(false);
+    private ContextMenu buildCardContextMenu(NoteView note) {
+        ContextMenu menu = new ContextMenu();
+        menu.getStyleClass().add("note-card-menu");
 
-        pinButton.getStyleClass().removeAll("btn-note-action", "btn-note-action-active");
-        pinButton.getStyleClass().add(note.pinned() ? "btn-note-action-active" : "btn-note-action");
-        pinButton.setText(note.pinned() ? "Sabitlendi" : "Sabitle");
+        if (note.trashed()) {
+            MenuItem restoreItem = new MenuItem("Geri Yükle");
+            restoreItem.setOnAction(e -> {
+                flushPendingAutosave();
+                noteService.restore(note.id());
+            });
+            menu.getItems().add(restoreItem);
+            return menu;
+        }
 
-        archiveButton.getStyleClass().removeAll("btn-note-action", "btn-note-action-active");
-        archiveButton.getStyleClass().add(note.archived() ? "btn-note-action-active" : "btn-note-action");
-        archiveButton.setText(note.archived() ? "Arşivden Çıkar" : "Arşivle");
-
-        trashButton.setText(note.trashed() ? "Geri Yükle" : "Çöpe Taşı");
-    }
-
-    private void resetActionButtonsForDraft() {
-        pinButton.setDisable(true);
-        archiveButton.setDisable(true);
-        trashButton.setDisable(true);
-        pinButton.setText("Sabitle");
-        archiveButton.setText("Arşivle");
-        trashButton.setText("Çöpe Taşı");
-    }
-
-    private void updateColorSwatchSelection(String activeColor) {
-        Map<String, Button> swatches = Map.of(
-                "DEFAULT", colorDefaultBtn,
-                "SKY", colorSkyBtn,
-                "EMERALD", colorEmeraldBtn,
-                "CORAL", colorCoralBtn,
-                "AMBER", colorAmberBtn
-        );
-        swatches.forEach((name, btn) -> {
-            btn.getStyleClass().remove("color-swatch-selected");
-            if (name.equalsIgnoreCase(activeColor)) {
-                btn.getStyleClass().add("color-swatch-selected");
+        MenuItem pinItem = new MenuItem(note.pinned() ? "Sabitlemeyi Kaldır" : "Sabitle");
+        pinItem.setOnAction(e -> {
+            flushPendingAutosave();
+            if (note.pinned()) {
+                noteService.unpin(note.id());
+            } else {
+                noteService.pin(note.id());
             }
         });
+
+        MenuItem archiveItem = new MenuItem(note.archived() ? "Arşivden Çıkar" : "Arşivle");
+        archiveItem.setOnAction(e -> {
+            flushPendingAutosave();
+            if (note.archived()) {
+                noteService.unarchive(note.id());
+            } else {
+                noteService.archive(note.id());
+            }
+        });
+
+        MenuItem trashItem = new MenuItem("Çöpe Taşı");
+        trashItem.setOnAction(e -> {
+            flushPendingAutosave();
+            noteService.moveToTrash(note.id());
+        });
+
+        menu.getItems().addAll(pinItem, archiveItem, trashItem);
+        return menu;
     }
 
     private NoteView findNoteInList(UUID id) {
@@ -580,6 +514,7 @@ public class NotesController {
                 card.maxWidthProperty().bind(listView.widthProperty().subtract(16));
 
                 HBox topRow = new HBox(6);
+                topRow.setAlignment(Pos.CENTER_LEFT);
                 String displayTitle = note.title().isBlank() ? "Başlıksız Not" : note.title();
                 Label titleLbl = new Label(displayTitle);
                 titleLbl.getStyleClass().add("note-card-title");
@@ -595,6 +530,79 @@ public class NotesController {
                     pinBadge.setMinWidth(Region.USE_PREF_SIZE);
                     topRow.getChildren().add(pinBadge);
                 }
+
+                Button moreBtn = new Button("⋮");
+                moreBtn.getStyleClass().add("note-card-more-btn");
+                moreBtn.setMinWidth(Region.USE_PREF_SIZE);
+                moreBtn.setVisible(false);
+
+                ContextMenu cardMenu = buildCardContextMenu(note);
+                PauseTransition menuHideTimer = new PauseTransition(Duration.millis(220));
+                menuHideTimer.setOnFinished(e -> {
+                    boolean overMenu = cardMenu.getScene() != null
+                            && cardMenu.getScene().getRoot() != null
+                            && cardMenu.getScene().getRoot().isHover();
+                    if (!moreBtn.isHover() && !overMenu) {
+                        cardMenu.hide();
+                    }
+                });
+
+                cardMenu.setOnShown(e -> {
+                    if (cardMenu.getScene() != null) {
+                        cardMenu.getScene().setFill(Color.TRANSPARENT);
+                        var menuRoot = cardMenu.getScene().getRoot();
+                        if (menuRoot != null) {
+                            if (!menuRoot.getStyleClass().contains("popup-transparent-root")) {
+                                menuRoot.getStyleClass().add("popup-transparent-root");
+                            }
+                            menuRoot.hoverProperty().addListener((obs, wasOver, isOver) -> {
+                                if (isOver) {
+                                    menuHideTimer.stop();
+                                } else if (!moreBtn.isHover()) {
+                                    menuHideTimer.playFromStart();
+                                }
+                            });
+                        }
+                    }
+                });
+
+                cardMenu.setOnHidden(e -> {
+                    menuHideTimer.stop();
+                    if (!card.isHover()) {
+                        moreBtn.setVisible(false);
+                    }
+                });
+
+                moreBtn.hoverProperty().addListener((obs, wasOver, isOver) -> {
+                    if (isOver) {
+                        menuHideTimer.stop();
+                        if (!cardMenu.isShowing()) {
+                            cardMenu.show(moreBtn, Side.BOTTOM, 0, 0);
+                        }
+                    } else {
+                        boolean overMenu = cardMenu.getScene() != null
+                                && cardMenu.getScene().getRoot() != null
+                                && cardMenu.getScene().getRoot().isHover();
+                        if (!overMenu) {
+                            menuHideTimer.playFromStart();
+                        }
+                    }
+                });
+                moreBtn.setOnAction(e -> {
+                    e.consume();
+                    menuHideTimer.stop();
+                    if (cardMenu.isShowing()) {
+                        cardMenu.hide();
+                    } else {
+                        cardMenu.show(moreBtn, Side.BOTTOM, 0, 0);
+                    }
+                });
+
+                card.hoverProperty().addListener((obs, wasHovered, isHovered) -> {
+                    moreBtn.setVisible(isHovered || cardMenu.isShowing());
+                });
+
+                topRow.getChildren().add(moreBtn);
 
                 String singleLinePreview = note.content().replace("\n", " ").trim();
                 Label previewLbl = new Label(singleLinePreview.isEmpty() ? "(Boş içerik)" : singleLinePreview);

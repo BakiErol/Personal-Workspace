@@ -191,7 +191,8 @@ public class CalculatorController {
     @FXML
     private void onOperatorClick(ActionEvent event) {
         String selectedOperator = ((Button) event.getSource()).getText();
-        render(session.pressOperator(selectedOperator));
+        String normalizedOperator = "÷".equals(selectedOperator) ? "/" : selectedOperator;
+        render(session.pressOperator(normalizedOperator));
     }
 
     @FXML
@@ -225,12 +226,13 @@ public class CalculatorController {
     }
 
     private void setExpressionMessage(String message, boolean isError) {
-        expressionLabel.setText(message);
+        String displayMessage = (!isError && message != null) ? message.replace(" / ", " ÷ ") : message;
+        expressionLabel.setText(displayMessage);
         expressionLabel.getStyleClass().remove(ERROR_EXPRESSION_CLASS);
         if (isError) {
             expressionLabel.getStyleClass().add(ERROR_EXPRESSION_CLASS);
         }
-        expressionLabel.setTooltip((message == null || message.isBlank()) ? null : new Tooltip(message));
+        expressionLabel.setTooltip((displayMessage == null || displayMessage.isBlank()) ? null : new Tooltip(displayMessage));
     }
 
     private void setHistoryVisible(boolean visible) {
@@ -264,7 +266,11 @@ public class CalculatorController {
         String formattedExpr = item.formattedExpression();
         if (parts.length == 3) {
             String leftFormatted = session.formatNumber(new BigDecimal(parts[0]));
-            String opFormatted = "*".equals(parts[1]) ? "X" : parts[1];
+            String opFormatted = switch (parts[1]) {
+                case "*" -> "X";
+                case "/" -> "÷";
+                default -> parts[1];
+            };
             String rightFormatted = session.formatNumber(new BigDecimal(parts[2]));
             formattedExpr = leftFormatted + " " + opFormatted + " " + rightFormatted;
         }

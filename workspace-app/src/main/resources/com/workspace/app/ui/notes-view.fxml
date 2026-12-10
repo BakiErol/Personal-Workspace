@@ -49,30 +49,8 @@
     </left>
 
     <center>
-        <VBox spacing="12.0" styleClass="notes-editor">
-            <HBox alignment="CENTER_LEFT" spacing="8.0">
-                <Button fx:id="pinButton" mnemonicParsing="false" onAction="#onPinToggleClick"
-                        styleClass="btn-note-action" text="Sabitle" />
-                <Button fx:id="archiveButton" mnemonicParsing="false" onAction="#onArchiveToggleClick"
-                        styleClass="btn-note-action" text="Arşivle" />
-                <Button fx:id="trashButton" mnemonicParsing="false" onAction="#onTrashToggleClick"
-                        styleClass="btn-note-danger" text="Çöpe Taşı" />
-
-                <Region HBox.hgrow="ALWAYS" />
-
-                <HBox alignment="CENTER_RIGHT" spacing="6.0">
-                    <Button fx:id="colorDefaultBtn" mnemonicParsing="false" onAction="#onSelectDefaultColor"
-                            styleClass="color-swatch, swatch-default" />
-                    <Button fx:id="colorSkyBtn" mnemonicParsing="false" onAction="#onSelectSkyColor"
-                            styleClass="color-swatch, swatch-sky" />
-                    <Button fx:id="colorEmeraldBtn" mnemonicParsing="false" onAction="#onSelectEmeraldColor"
-                            styleClass="color-swatch, swatch-emerald" />
-                    <Button fx:id="colorCoralBtn" mnemonicParsing="false" onAction="#onSelectCoralColor"
-                            styleClass="color-swatch, swatch-coral" />
-                    <Button fx:id="colorAmberBtn" mnemonicParsing="false" onAction="#onSelectAmberColor"
-                            styleClass="color-swatch, swatch-amber" />
-                </HBox>
-
+        <VBox spacing="8.0" styleClass="notes-editor">
+            <HBox alignment="CENTER_RIGHT" spacing="8.0">
                 <Label fx:id="statusLabel" styleClass="autosave-status" text="Hazır" />
             </HBox>
 

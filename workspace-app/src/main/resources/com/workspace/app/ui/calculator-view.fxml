@@ -93,7 +93,7 @@
                     onAction="#onDigitClick" styleClass="calc-btn, btn-digit" text="9" GridPane.columnIndex="2"
                     GridPane.rowIndex="3" />
             <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
-                    onAction="#onOperatorClick" styleClass="calc-btn, btn-operator" text="/"
+                    onAction="#onOperatorClick" styleClass="calc-btn, btn-operator" text="÷"
                     GridPane.columnIndex="3" GridPane.rowIndex="3" />
 
             <!-- Satır 4 -->
