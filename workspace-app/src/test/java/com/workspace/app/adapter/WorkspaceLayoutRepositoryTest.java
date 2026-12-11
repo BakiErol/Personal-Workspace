@@ -105,4 +105,17 @@ class WorkspaceLayoutRepositoryTest {
         assertEquals(WidgetSpan.WIDE, WidgetDefinition.OVERVIEW.defaultSpan());
         assertEquals(WidgetSpan.SINGLE, WidgetDefinition.CALCULATOR.defaultSpan());
     }
+
+    @Test
+    void shouldSwitchActiveWorkspaceAndPersistCustomWidgetsViaStoreInterface() {
+        Path layoutFile = tempDir.resolve("store-layouts.json");
+        WorkspaceLayoutRepository repo = new WorkspaceLayoutRepository(layoutFile);
+
+        repo.selectWorkspace(WorkspaceLayoutRepository.WORKSPACE_2);
+        repo.setWidgets(WorkspaceLayoutRepository.WORKSPACE_2, List.of("OVERVIEW", "CALCULATOR"));
+
+        WorkspaceLayoutRepository reloaded = new WorkspaceLayoutRepository(layoutFile);
+        assertEquals(WorkspaceLayoutRepository.WORKSPACE_2, reloaded.activeWorkspace());
+        assertEquals(List.of("OVERVIEW", "CALCULATOR"), reloaded.widgetsFor(WorkspaceLayoutRepository.WORKSPACE_2));
+    }
 }

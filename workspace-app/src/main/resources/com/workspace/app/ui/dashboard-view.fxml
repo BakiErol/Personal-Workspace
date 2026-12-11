@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane prefHeight="620.0" prefWidth="940.0" styleClass="dashboard-root"
+            xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.workspace.app.ui.DashboardController">
+
+    <top>
+        <VBox spacing="8.0" styleClass="dashboard-header">
+            <HBox alignment="CENTER_LEFT" spacing="10.0">
+                <Label styleClass="dashboard-section-label" text="Profil:" />
+                <ComboBox fx:id="profileComboBox" prefWidth="185.0" styleClass="tasks-combo" />
+                <Region HBox.hgrow="ALWAYS" />
+                <ToggleButton fx:id="customizeToggleBtn" mnemonicParsing="false" onAction="#onToggleCustomize"
+                              styleClass="filter-pill" text="Widget'ları Düzenle" />
+            </HBox>
+            <FlowPane fx:id="widgetTogglesBar" hgap="8.0" managed="false" styleClass="dashboard-customize-bar"
+                      vgap="6.0" visible="false" />
+        </VBox>
+    </top>
+
+    <center>
+        <ScrollPane fitToWidth="true" styleClass="dashboard-scroll">
+            <content>
+                <GridPane fx:id="bentoGrid" hgap="12.0" styleClass="bento-grid" vgap="12.0" />
+            </content>
+        </ScrollPane>
+    </center>
+</BorderPane>

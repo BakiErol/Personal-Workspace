@@ -809,3 +809,237 @@
     -fx-text-fill: -text-secondary;
     -fx-font-size: 13px;
 }
+
+/* ===== MARKDOWN ÖNİZLEME ===== */
+.md-preview-scroll {
+    -fx-background-color: -glass-card-elevated;
+    -fx-background: transparent;
+    -fx-border-color: -border-glass-light;
+    -fx-border-radius: 16;
+    -fx-background-radius: 16;
+    -fx-padding: 14;
+}
+
+.md-preview-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.md-preview-root {
+    -fx-padding: 4;
+}
+
+.md-h1 {
+    -fx-text-fill: -text-primary;
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+}
+
+.md-h2 {
+    -fx-text-fill: -text-primary;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+}
+
+.md-h3 {
+    -fx-text-fill: -text-primary-alt;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+}
+
+.md-text {
+    -fx-fill: -text-primary;
+    -fx-font-size: 13.5px;
+}
+
+.md-bold {
+    -fx-font-weight: bold;
+}
+
+.md-italic {
+    -fx-font-style: italic;
+}
+
+.md-inline-code {
+    -fx-fill: -accent-sky-pressed;
+    -fx-font-family: "Consolas", "Courier New", monospace;
+    -fx-font-size: 12.5px;
+}
+
+.md-code-block {
+    -fx-background-color: -glass-dark;
+    -fx-text-fill: -text-on-dark;
+    -fx-font-family: "Consolas", "Courier New", monospace;
+    -fx-font-size: 12px;
+    -fx-padding: 10 12 10 12;
+    -fx-background-radius: 12;
+}
+
+.md-quote {
+    -fx-border-color: transparent transparent transparent -accent-sky;
+    -fx-border-width: 0 0 0 3;
+    -fx-padding: 2 0 2 10;
+}
+
+.md-bullet {
+    -fx-padding: 0 0 0 8;
+}
+
+.md-check-done .md-text {
+    -fx-fill: -text-secondary;
+    -fx-strikethrough: true;
+}
+
+/* ===== BENTO GENEL BAKIŞ PANELİ ===== */
+.dashboard-root {
+    -fx-background-color: transparent;
+}
+
+.dashboard-header {
+    -fx-padding: 10 14 8 14;
+}
+
+.dashboard-section-label {
+    -fx-text-fill: -text-secondary;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.dashboard-customize-bar {
+    -fx-background-color: -glass-card-elevated;
+    -fx-border-color: -border-subtle;
+    -fx-border-radius: 14;
+    -fx-background-radius: 14;
+    -fx-padding: 8 12 8 12;
+}
+
+.bento-widget-toggle {
+    -fx-text-fill: -text-primary-alt;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+
+.dashboard-scroll {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+}
+
+.dashboard-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.bento-grid {
+    -fx-padding: 4 14 14 14;
+}
+
+.bento-card {
+    -fx-background-color: -glass-card-elevated;
+    -fx-border-color: -border-glass-light;
+    -fx-border-width: 1;
+    -fx-background-radius: 18;
+    -fx-border-radius: 18;
+    -fx-padding: 14 16 14 16;
+}
+
+.bento-card-title {
+    -fx-text-fill: -text-primary;
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+}
+
+.bento-card-badge {
+    -fx-background-color: -glass-card;
+    -fx-border-color: -border-subtle;
+    -fx-border-radius: 999;
+    -fx-background-radius: 999;
+    -fx-text-fill: -text-secondary;
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-padding: 2 8 2 8;
+}
+
+.bento-open-btn {
+    -fx-background-color: transparent;
+    -fx-text-fill: -accent-sky-pressed;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 2 6 2 6;
+    -fx-cursor: hand;
+}
+
+.bento-open-btn:hover {
+    -fx-underline: true;
+}
+
+.bento-kpi-tile {
+    -fx-background-color: -glass-card;
+    -fx-border-color: -border-subtle;
+    -fx-border-radius: 14;
+    -fx-background-radius: 14;
+    -fx-padding: 10 12 10 12;
+}
+
+.bento-kpi-value {
+    -fx-text-fill: -text-primary;
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+}
+
+.bento-kpi-label {
+    -fx-text-fill: -text-primary-alt;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.bento-kpi-sub {
+    -fx-text-fill: -text-secondary;
+    -fx-font-size: 10.5px;
+}
+
+.bento-list-item-btn {
+    -fx-background-color: -glass-card;
+    -fx-border-color: -border-subtle;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-text-fill: -text-primary;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-padding: 7 10 7 10;
+    -fx-cursor: hand;
+}
+
+.bento-list-item-btn:hover {
+    -fx-background-color: -glass-card-hover;
+    -fx-border-color: -accent-sky;
+}
+
+.bento-task-check {
+    -fx-text-fill: -text-primary;
+    -fx-font-size: 12px;
+    -fx-cursor: hand;
+}
+
+.bento-calc-row {
+    -fx-text-fill: -text-primary-alt;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-padding: 4 8 4 8;
+    -fx-background-color: -glass-card;
+    -fx-background-radius: 8;
+}
+
+/* ===== TOAST BİLDİRİM HAPI ===== */
+.toast-pill {
+    -fx-background-color: -accent-obsidian;
+    -fx-border-color: -border-glass-dark;
+    -fx-border-width: 1;
+    -fx-background-radius: 999;
+    -fx-border-radius: 999;
+    -fx-text-fill: -text-on-dark;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-padding: 9 18 9 18;
+    -fx-translate-x: -22;
+    -fx-translate-y: -20;
+    -fx-effect: dropshadow(gaussian, -shadow-sidebar, 18, 0.15, 0, 6);
+}

@@ -2,42 +2,50 @@
 
 [![CI](https://github.com/BakiErol/Personal-Workspace/actions/workflows/ci.yml/badge.svg)](https://github.com/BakiErol/Personal-Workspace/actions/workflows/ci.yml)
 
-Java 21 ve JavaFX 21 ile geliştirilen; günlük planlama, not alma ve kişisel araçları **Hexagonal Architecture (Ports & Adapters)** prensipleriyle tek bir masaüstü uygulamasında birleştiren modüler çalışma alanı.
+Java 21 ve JavaFX 21 ile geliştirilen; günlük planlama, not alma, görev takibi ve kişisel araçları **Hexagonal Architecture (Ports & Adapters)** prensipleriyle tek bir masaüstü uygulamasında birleştiren modüler çalışma alanı.
 
 ## Mevcut Modüller
 
-- **Notlar Modülü:** Başlıksız sıfır sürtünmeli giriş, 650 ms gecikmeli otomatik kayıt, sabitleme, arşivleme, 5 renk kart etiketi, metin içi `#etiket` çıkarımı, Türkçe büyük/küçük harf duyarsız anlık arama, 30 günlük çöp kutusu ve `~/.personal-workspace/notes.json` üzerinde atomik JSON kalıcılığı.
-- **Hesap Makinesi Modülü:** `BigDecimal` tabanlı hassas dört işlem, zincirleme hesaplama, ardışık `=`, bağlama duyarlı `%`, Türkçe sayı biçimi (`1.250,5`), işlem geçmişi katmanı, tam klavye/pano desteği ve sonucu tek tıkla aktif nota aktarma.
+- **Genel Bakış (`Ctrl+1`):** `WorkspaceLayoutRepository` destekli Bento grid paneli; çoklu çalışma alanı profilleri (`1. Çalışma Alanım` / `2. Çalışma Alanım`), özelleştirilebilir widget seçimi, canlı özet KPI'lar, son notlar, hızlı görev ekleme ve son hesap geçmişi.
+- **Notlar Modülü (`Ctrl+2`):** Başlıksız hızlı giriş, 650 ms gecikmeli otomatik kayıt (+ kapanışta güvenli yazım), sabitleme, arşivleme, kart menüsü (`⋮`) üzerinden 5 renk seçimi, hibrit etiketler (`explicitTags` + `#etiket` + Enter-to-tag + çip silme), Türkçe `ı`/`i` duyarsız anlık arama, **Markdown Önizleme (`Ctrl+P`)**, **`.md` dışa aktarma**, **PBKDF2 + AES-256-GCM şifreli `#gizli` not kasası** (5 dk hareketsizlik oto-kilidi) ve 30 günlük salt-okunur çöp kutusu.
+- **Görevler Modülü (`Ctrl+3`):** Öncelik (`Yüksek`, `Orta`, `Düşük`), son tarih (gecikme vurgusu), hızlı ekleme, filtreleme (`Tümü` / `Aktif` / `Tamamlanan`), yeniden adlandırma, tamamlananları temizleme ve `~/.personal-workspace/tasks.json` üzerinde atomik JSON kalıcılığı.
+- **Hesap Makinesi Modülü (`Ctrl+4`):** `BigDecimal` tabanlı hassas dört işlem, zincirleme hesaplama, ardışık `=`, bağlama duyarlı `%`, Türkçe sayı biçimi (`1.250,5`), kalıcı işlem geçmişi (`calc-history.json`, son 200 kayıt), akıllı Türkçe/İngilizce pano yapıştırma, tam klavye desteği ve sonucu tek tıkla aktif nota aktarma.
 
-## Mimari Kurallar
+## Mimari Kurallar (ArchUnit ile Otomatik Denetlenir)
 
-1. **Çekirdek İzolasyonu:** `workspace-core` modülü yalnızca saf JDK sınıflarını kullanır; `javafx.*`, `java.sql.*` veya üçüncü parti kütüphane içermez.
-2. **DTO Sınır Kapısı:** UI ve dış adaptörler domain varlıklarıyla doğrudan konuşmaz; katmanlar arası veri immutable `record` DTO'lar üzerinden taşınır.
-3. **Use-Case Odaklı Servisler:** Tüm iş kuralları ve durum makineleri (`CalculatorSession`, `NoteService`) çekirdek servislerde yaşar.
-4. **Repository Soyutlaması ve Modül İzolasyonu:** Depolama `NoteRepository` / `CalculationHistoryRepository` portlarının arkasındadır. Özellik modülleri çekirdekte birbirini import etmez; kurallar **ArchUnit** testleriyle otomatik denetlenir.
+1. **Çekirdek İzolasyonu:** `workspace-core` modülü yalnızca saf JDK sınıflarını kullanır; `javafx.*`, `java.sql.*` veya `com.fasterxml.*` içermez.
+2. **DTO ve Olay Sınır Kapısı:** Tüm `..dto..` ve modül `..event..` tipleri immutable `record` olarak tanımlanır; domain sınıfları dış katmanlara sızdırılmaz.
+3. **Çift Yönlü Modül İzolasyonu:** `notes`, `calculator` ve `tasks` çekirdekte birbirini import etmez. Modüller arası bağlantı yalnızca composition root (`WorkspaceDesktopApp` + `WorkspaceModule`) içinde kurulur.
+4. **UI → Adapter İzolasyonu:** UI kontrolcüleri somut adaptör sınıflarına doğrudan bağımlı olamaz; port arayüzleri (`NoteSecretVault`, `WorkspaceLayoutStore`) ve servisler üzerinden konuşur.
 
 ## Tasarım Sistemi (Frost Slate & Ocean Glass)
 
-- **Ana Zemin (Canvas):** `#1E4363` → `#35678B` → `#4A7DA1` geçişli derin okyanus/arduvaz gradyanı ve `GaussianBlur` ışık katmanı
-- **Cam Yüzeyler:** Açık buzlu cam kartlar (`rgba(226, 236, 245, 0.80)` / `rgba(238, 245, 251, 0.88)`), koyu cam paneller (`rgba(18, 42, 64, 0.55)`) ve `1px` yarı saydam kenarlıklar
-- **Metin & Aksiyon:** Açık kartlarda `#111827` / `#526477`, koyu panellerde `#FFFFFF` / `#B8D0E4`, mat obsidyen (`#111318`) birincil aksiyon hap butonları
-- **Vurgu & Kategori Renkleri:** `#5CB8E6` (Gökyüzü Mavisi), `#34A873` (Zümrüt Yeşili), `#E66A4E` (Mercan Turuncusu), `#F0A830` (Sıcak Kehribar)
-- Ayrıntılı token listesi için [`docs/design-tokens.md`](docs/design-tokens.md) dosyasına bakabilirsiniz.
+- **Ana Zemin:** `#1E4363` → `#35678B` → `#4A7DA1` geçişli derin okyanus/arduvaz gradyanı ve `GaussianBlur` ışık katmanı.
+- **Cam Yüzeyler:** Açık buzlu cam kartlar (`rgba(226, 236, 245, 0.80)` / `rgba(238, 245, 251, 0.88)`), koyu cam yan menü (`rgba(18, 42, 64, 0.55)`) ve mat obsidyen (`#111318`) birincil aksiyon butonları.
+- **Stil Disiplini:** Tek stil kaynağı `frost-slate.css`; FXML dosyalarında satır içi `style=` kullanılmaz. Token listesi: [`docs/design-tokens.md`](docs/design-tokens.md).
 
-## Kurulum ve Çalıştırma
+## Kurulum, Test ve Paketleme
 
 ### Gereksinimler
 - **JDK 21** (Gradle toolchain ile yapılandırılmıştır)
 
-### Testleri Çalıştırma (JUnit 5 + ArchUnit)
+### Test, ArchUnit ve JaCoCo Kapsama Raporu
 ```bash
-./gradlew test
+./gradlew check
 ```
 
 ### Uygulamayı Çalıştırma
 ```bash
 ./gradlew :workspace-app:run
 ```
-IntelliJ IDEA'da `com.workspace.app.Main` sınıfını doğrudan da çalıştırabilirsiniz.
+IntelliJ IDEA / VS Code üzerinden `com.workspace.app.Main` sınıfı doğrudan da çalıştırılabilir.
 
-Notlar `~/.personal-workspace/notes.json` dosyasında saklanır. Dosya bozulursa `notes.json.bak` olarak yedeklenir ve uygulama boş açılır; tek tek bozuk kayıtlar atlanır, sağlam notlar yüklenmeye devam eder.
+### Windows Bağımsız Uygulama Paketi (`jpackage`)
+```bash
+./gradlew :workspace-app:createWindowsAppImage
+```
+
+## Veri Dosyaları (`~/.personal-workspace/`)
+- `notes.json` (atomik + `.bak`/`.partial-*.bak` kurtarma + `#gizli` notlar için AES-256-GCM şifreleme)
+- `tasks.json`, `calc-history.json`, `layouts.json`, `security.json`, `window-state.json`
+- Tüm JSON dosyaları atomik olarak yazılır, bilinmeyen alanları yoksayar ve bozulma durumunda mevcut yedeğin üzerine yazmadan `.bak` oluşturur.

@@ -1,31 +1,34 @@
 # CLAUDE.md
 
-Personal Workspace (Life OS): Java 21 + JavaFX 21 masaüstü uygulaması. Notlar, hesap makinesi ve görevler modülleri; Hexagonal Mimari (Ports & Adapters).
+Personal Workspace (Life OS): Java 21 + JavaFX 21 masaüstü uygulaması. Genel Bakış (Bento), Notlar, Görevler ve Hesap Makinesi modülleri; Hexagonal Mimari (Ports & Adapters).
 
 ## Komutlar
 
 ```bash
-./gradlew test                    # JUnit 5 + ArchUnit (CI da bunu çalıştırır)
-./gradlew :workspace-app:run      # Uygulamayı başlat
-./gradlew clean test              # Temiz derleme + test
+./gradlew check                             # JUnit 5 + ArchUnit + JaCoCo (CI bunu çalıştırır)
+./gradlew test                              # JUnit 5 + ArchUnit
+./gradlew :workspace-app:run                # Uygulamayı başlat
+./gradlew :workspace-app:createWindowsAppImage  # JDK 21 jpackage Windows paketi
+./gradlew clean check                       # Temiz derleme + test + kapsama
 ```
 
-- JDK 21 (Gradle toolchain), Gradle 8.14 wrapper.
+- JDK 21 (Gradle toolchain), Gradle 8.14 wrapper, `gradle/libs.versions.toml` sürüm kataloğu.
+- `gradle.properties` içindeki `-Dfile.encoding=COMPAT` ayarı Türkçe karakterli Windows yollarında (`Masaüstü`) Gradle `@argfile` sorununu önler; `JavaCompile` açıkça `UTF-8` kullanır.
 - Kullanıcı verisi: `~/.personal-workspace/` (`notes.json`, `tasks.json`, `calc-history.json`, `layouts.json`, `security.json`, `window-state.json`).
 
 ## Modüller
 
-- `workspace-core`: saf Java (yalnızca JDK). Domain, servisler, DTO'lar, olaylar, port arayüzleri. Paketler: `notes`, `calculator`, `tasks`, `common.event`.
-- `workspace-app`: JavaFX arayüzü (`ui`), port adaptörleri (`adapter`), yerleşim modeli (`layout`). Composition root: `WorkspaceDesktopApp`.
+- `workspace-core`: saf Java (yalnızca JDK). Domain, servisler, DTO'lar, olaylar, port arayüzleri (`NoteRepository`, `NoteSecretVault`, `TaskRepository`, `CalculationHistoryRepository`). Paketler: `notes`, `calculator`, `tasks`, `common.event`.
+- `workspace-app`: JavaFX arayüzü (`ui` — `WorkspaceModule`, `DashboardController`, `NotesController`, `TasksController`, `CalculatorController`, `MarkdownPreviewRenderer`), port adaptörleri (`adapter` — `JsonMapperFactory`, `AtomicJsonWriter`, `FileBackupSupport`, `JsonNoteRepository`, `NoteSecretManager`, `JsonTaskRepository`, `JsonCalculationHistoryRepository`, `WorkspaceLayoutRepository`, `WindowStateRepository`), yerleşim modeli (`layout` — `WidgetDefinition`, `WidgetSpan`, `WorkspaceLayoutStore`). Composition root: `WorkspaceDesktopApp`.
 
 ## Değişmez Mimari Kurallar (ArchUnit ile Denetlenir)
 
 1. `workspace-core` içinde `javafx.*`, `java.sql.*`, `com.fasterxml.*` ve üçüncü parti import yok. Jackson yalnızca `workspace-app` içinde.
 2. `..dto..` paketindeki her şey `record` olmalı ve `..domain..` sınıflarına bağımlı olmamalı.
-3. `..event..` paketindeki olaylar immutable `record` olmalı ve `DomainEvent` arayüzünü uygulamalı.
-4. `workspace-app` `ui..` paketi `com.workspace.core..domain..` sınıflarını import edemez. Yalnızca servis ve DTO kullanılır.
-5. `notes`, `calculator`, `tasks` (ve yeni modüller) çekirdekte birbirini çift yönlü olarak import edemez. Modüller arası bağlantı yalnızca `WorkspaceDesktopApp` içinde kurulur (ADR 003).
-6. Depolama `NoteRepository`, `CalculationHistoryRepository`, `TaskRepository` portlarının arkasındadır.
+3. Modül `..event..` sınıfları immutable `record` olmalı ve `DomainEvent` uygulamalı.
+4. `workspace-app` `ui..` paketi `com.workspace.core..domain..` sınıflarını import edemez.
+5. `WorkspaceDesktopApp` dışındaki `ui..` sınıfları `com.workspace.app.adapter..` sınıflarını doğrudan import edemez (ADR 003 / 005).
+6. `notes`, `calculator`, `tasks` çekirdekte birbirini çift yönlü import edemez. Modüller arası bağlantı yalnızca `WorkspaceDesktopApp` içinde kurulur.
 
 Yeni kural veya modül eklerken ilgili ArchUnit testini de güncelle.
 
@@ -34,34 +37,29 @@ Yeni kural veya modül eklerken ilgili ArchUnit testini de güncelle.
 - `.editorconfig`: UTF-8, 4 boşluk girinti, dosya sonunda satır sonu (`\n`), satır sonu boşluklarını sil (`.md` hariç).
 - İş mantığı ve durum makineleri çekirdek servislerde yaşar (`NoteService`, `CalculatorSession`, `TaskService`). Controller'lar sadece arayüzü çizer.
 - Zaman için `Clock` enjekte edilir. Üretim kodunda `LocalDateTime.now()` doğrudan çağrılmaz. Testlerde sabit/mutable saat kullanılır.
-- Olaylar `EventBus` üzerinden yayınlanır. Aboneliklerin (`Subscription`) yaşam döngüsü yönetilir ve kapanışta iptal edilir. UI dinleyicileri `Platform.runLater` ile çalışır.
+- Olaylar `EventBus` üzerinden yayınlanır. Tüm `Subscription` token'ları saklanır ve `dispose()` içinde iptal edilir. UI dinleyicileri `Platform.runLater` ile çalışır.
 - Kurucularda `Objects.requireNonNull(x, "... null olamaz.")`. Hata ve kullanıcı mesajları Türkçe.
 - Türkçe metin karşılaştırmasında `Locale.of("tr", "TR")`, teknik enum/kimlik büyük harfe çevirmede `Locale.ROOT` kullan. Etiket karşılaştırmada `TagExtractor.foldTurkishI` / `matches` / `containsTag` kullan (`ı`/`i` katlaması).
 - Para ve hesaplama `BigDecimal`. Bölme 10 basamak, `HALF_UP`.
-- JSON yazımı atomiktir (`AtomicJsonWriter`): geçici dosyaya yaz, sonra `ATOMIC_MOVE`. Bozuk dosya `.bak` olarak yedeklenir, mevcut yedeğin üzerine yazılmaz. Tek bozuk kayıt tüm veriyi kaybettirmemeli.
-- Bilinmeyen JSON alanları yok sayılır (`FAIL_ON_UNKNOWN_PROPERTIES = false`, geriye/ileriye dönük uyumluluk).
+- Tüm JSON adaptörleri ortak `JsonMapperFactory`, `AtomicJsonWriter` ve `FileBackupSupport` kullanır: atomik yazım (`ATOMIC_MOVE`), mevcut yedeği ezmeden `.bak` yedekleme, tek bozuk kaydı atlama ve bilinmeyen JSON alanlarını yoksayma (`FAIL_ON_UNKNOWN_PROPERTIES = false`).
 
 ## Arayüz ve Tasarım (Frost Slate & Ocean Glass)
 
 - **Tek Stil Kaynağı:** `workspace-app/src/main/resources/com/workspace/app/ui/frost-slate.css`. Token listesi: `docs/design-tokens.md`.
 - **Stil Disiplini:** FXML içinde satır içi `style=` kullanma. Tüm renk, saydamlık, kenarlık ve gölge değerlerini CSS token'larından al.
-- **Kabuk Düzeni:**
-  - **Sol Kenar Çubuğu (Sidebar):** Koyu yarı saydam cam panel (`-glass-dark`) üzerinde dikey sekme menüsü, seçili sekmede açık cam vurgu hapı (`active-tab`) ve sağda canlı sayaç rozetleri.
-  - **Sayfa Başlığı & Ana Cam Yüzey:** Üstte modül başlığı ve alt başlık; altında tek katmanlı geniş açık buzlu cam çalışma yüzeyi (`-glass-card`).
-  - **Not Kartı Aksiyonları:** Kart üzerinde hover/tıklama ile açılan `⋮` bağlam menüsü (Sabitle, Renk alt menüsü, Arşivle, Çöpe Taşı, Geri Yükle).
-- **Renk Sistemi:**
-  - Ana zemin: `#1E4363` → `#35678B` → `#4A7DA1` geçişli gradyan + `GaussianBlur` ambiyans katmanı.
-  - Açık cam kartlar: `rgba(226, 236, 245, 0.80)` / `rgba(238, 245, 251, 0.88)`; koyu cam paneller: `rgba(18, 42, 64, 0.55)`.
-  - Birincil aksiyonlar: mat obsidyen (`#111318`) üzerinde saf beyaz (`#FFFFFF`) metin.
-  - Kategori vurguları: Gökyüzü (`#5CB8E6`), Zümrüt (`#34A873`), Mercan (`#E66A4E`), Kehribar (`#F0A830`).
+- **Kabuk Düzeni (`WorkspaceModule`):**
+  - **Sol Kenar Çubuğu:** Koyu cam panel (`-glass-dark`) üzerinde `Genel Bakış` (`Ctrl+1`), `Notlar` (`Ctrl+2`), `Görevler` (`Ctrl+3`), `Hesap Makinesi` (`Ctrl+4`) sekmeleri ve canlı sayaç rozetleri.
+  - **Toast Bildirimleri & Pencere Durumu:** Sağ altta hafif obsidyen toast bildirimi; pencere boyutu/konumu ve son aktif sekme `window-state.json` içinde saklanır.
+  - **Not Kartı Aksiyonları:** `⋮` bağlam menüsü (Sabitle, Renk alt menüsü, Dışa Aktar `.md`, Arşivle, Çöpe Taşı, Geri Yükle), editörde Markdown Önizleme (`Ctrl+P`) ve `#gizli` kasa kilit ekranı.
 - **Token Senkronizasyonu:** `NoteColor` enum'u ile CSS `-note-*` token'ları birebir aynı kalmalı.
 
-## Notlar Modülü
+## Notlar ve Gizli Kasa
 
-- Etiketler hibrittir: `Note.explicitTags` (saklanır) + içerikten `TagExtractor` ile çıkarılan etiketler. `Note.tags()` birleşimi döner (ADR 004).
-- Silme iki aşamalıdır: çöp kutusu (30 gün, `purgeExpired`) ve kalıcı silme (`emptyTrash`). Çöp kutusundaki notlar editörde salt okunurdur.
-- Otomatik kayıt 650 ms gecikmeli; hata durumunda 3 sn sonra tekrar denenir ve uygulama kapanışında (`stop`) bekleyen değişiklikler hemen diske yazılır.
+- Etiketler hibrittir: `Note.explicitTags` + içerikten `TagExtractor` ile çıkarılan etiketler (`Note.tags()` ekleme sırasını korur, ADR 004).
+- `#gizli` notlar `NoteSecretManager` (PBKDF2WithHmacSHA256 + AES-256-GCM) ile diskte şifreli saklanır; 5 dakika hareketsizlikte otomatik kilitlenir (ADR 005).
+- Silme iki aşamalıdır: 30 günlük salt-okunur çöp kutusu (`purgeExpired`) ve kalıcı silme (`emptyTrash`).
+- Otomatik kayıt 650 ms gecikmeli; hata durumunda 3 sn sonra tekrar denenir ve kapanışta (`stop`) hemen diske yazılır.
 
 ## Geliştirme Sırası
 
-Yeni özellik eklerken sırayla: çekirdek domain/servis + birim testi → DTO/event → adaptör + testi → controller/FXML/CSS → `WorkspaceDesktopApp` bağlantısı → ArchUnit kontrolü.
+Yeni özellik eklerken sırayla: çekirdek domain/servis + birim testi → DTO/event → adaptör + testi → controller/FXML/CSS → `WorkspaceModule` / `WorkspaceDesktopApp` bağlantısı → ArchUnit kontrolü.

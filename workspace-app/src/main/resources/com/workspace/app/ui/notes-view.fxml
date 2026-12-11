@@ -4,6 +4,7 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
 <?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.TextArea?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.control.ToggleButton?>
@@ -54,6 +55,8 @@
         <StackPane>
             <VBox fx:id="editorBox" spacing="8.0" styleClass="notes-editor">
                 <HBox alignment="CENTER_LEFT" spacing="8.0">
+                    <ToggleButton fx:id="previewToggleBtn" mnemonicParsing="false"
+                                  onAction="#onToggleMarkdownPreview" styleClass="filter-pill" text="Önizleme" />
                     <Button fx:id="lockSecretsBtn" managed="false" mnemonicParsing="false"
                             onAction="#onLockSecretsClick" styleClass="btn-history" text="🔒 Kilitle" visible="false" />
                     <Region HBox.hgrow="ALWAYS" />
@@ -64,8 +67,12 @@
 
                 <FlowPane fx:id="tagsContainer" alignment="CENTER_LEFT" hgap="6.0" styleClass="note-tags-container" vgap="4.0" />
 
-                <TextArea fx:id="contentArea" promptText="Notunu buraya yaz... (#etiket ekleyebilirsin)"
-                          styleClass="note-content-input" wrapText="true" VBox.vgrow="ALWAYS" />
+                <StackPane VBox.vgrow="ALWAYS">
+                    <TextArea fx:id="contentArea" promptText="Notunu buraya yaz... (#etiket ekleyebilirsin)"
+                              styleClass="note-content-input" wrapText="true" />
+                    <ScrollPane fx:id="markdownPreviewScroll" fitToWidth="true" managed="false"
+                                styleClass="md-preview-scroll" visible="false" />
+                </StackPane>
             </VBox>
 
             <VBox fx:id="secretLockOverlay" alignment="CENTER" managed="false" spacing="10.0"

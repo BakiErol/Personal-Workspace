@@ -26,6 +26,7 @@ import javafx.scene.control.Menu;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.OverrunStyle;
 import javafx.scene.control.PasswordField;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
@@ -38,8 +39,14 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import javafx.stage.FileChooser;
+import javafx.stage.Window;
 import javafx.util.Duration;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -50,6 +57,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -74,6 +82,7 @@ public class NotesController {
     private final EventBus eventBus;
     private final NoteSecretVault secretVault;
     private final Runnable onVaultStateChanged;
+    private final Consumer<String> onToast;
     private final PauseTransition autosaveTimer = new PauseTransition(AUTOSAVE_DELAY);
     private final PauseTransition emptyTrashConfirmTimer = new PauseTransition(Duration.seconds(3));
     private final Timeline inactivityLockTimer = new Timeline(new KeyFrame(Duration.seconds(30), e -> checkSecretInactivity()));
@@ -94,11 +103,13 @@ public class NotesController {
     @FXML private ListView<NoteView> notesListView;
 
     @FXML private VBox editorBox;
+    @FXML private ToggleButton previewToggleBtn;
     @FXML private Button lockSecretsBtn;
     @FXML private Label statusLabel;
     @FXML private TextField titleField;
     @FXML private FlowPane tagsContainer;
     @FXML private TextArea contentArea;
+    @FXML private ScrollPane markdownPreviewScroll;
 
     @FXML private VBox secretLockOverlay;
     @FXML private Label lockTitleLabel;
@@ -115,12 +126,15 @@ public class NotesController {
             NoteService noteService,
             EventBus eventBus,
             NoteSecretVault secretVault,
-            Runnable onVaultStateChanged
+            Runnable onVaultStateChanged,
+            Consumer<String> onToast
     ) {
         this.noteService = Objects.requireNonNull(noteService, "NoteService null olamaz.");
         this.eventBus = Objects.requireNonNull(eventBus, "EventBus null olamaz.");
         this.secretVault = secretVault;
         this.onVaultStateChanged = onVaultStateChanged != null ? onVaultStateChanged : () -> {
+        };
+        this.onToast = onToast != null ? onToast : msg -> {
         };
     }
 
@@ -155,6 +169,11 @@ public class NotesController {
         touchSecretActivity();
         if (event.isControlDown() && event.getCode() == KeyCode.N) {
             onNewNoteClick();
+            event.consume();
+            return;
+        }
+        if (event.isControlDown() && event.getCode() == KeyCode.P) {
+            previewToggleBtn.fire();
             event.consume();
             return;
         }
@@ -195,6 +214,7 @@ public class NotesController {
         }
         saveCurrentEditorState();
         contentArea.positionCaret(contentArea.getText().length());
+        onToast.accept("Hesap sonucu nota aktarıldı");
     }
 
     public void focusSearchFromShell() {
@@ -228,9 +248,26 @@ public class NotesController {
     }
 
     @FXML
+    private void onToggleMarkdownPreview() {
+        boolean previewMode = previewToggleBtn.isSelected();
+        if (previewMode) {
+            flushPendingAutosave();
+            markdownPreviewScroll.setContent(MarkdownPreviewRenderer.render(titleField.getText(), contentArea.getText()));
+        }
+        markdownPreviewScroll.setVisible(previewMode);
+        markdownPreviewScroll.setManaged(previewMode);
+        contentArea.setVisible(!previewMode);
+        contentArea.setManaged(!previewMode);
+    }
+
+    @FXML
     private void onNewNoteClick() {
         flushPendingAutosave();
         resetEmptyTrashConfirmation();
+        if (previewToggleBtn.isSelected()) {
+            previewToggleBtn.setSelected(false);
+            onToggleMarkdownPreview();
+        }
         if (!filterActiveBtn.isSelected()) {
             filterActiveBtn.setSelected(true);
         }
@@ -267,6 +304,7 @@ public class NotesController {
         clearEditorForNewNote();
         refreshList(false);
         statusLabel.setText(deletedCount + " not kalıcı silindi");
+        onToast.accept(deletedCount + " not çöp kutusundan kalıcı silindi");
     }
 
     @FXML
@@ -288,10 +326,13 @@ public class NotesController {
                 return;
             }
             secretVault.setPassword(password);
+            onToast.accept("Kasa parolası oluşturuldu ve gizli notlar açıldı");
         } else if (!secretVault.unlockWithPassword(password)) {
             showLockError("Parola hatalı, tekrar deneyin.");
             secretPasswordField.selectAll();
             return;
+        } else {
+            onToast.accept("Gizli not kasası açıldı");
         }
 
         secretPasswordField.clear();
@@ -315,6 +356,59 @@ public class NotesController {
         if (selectedNoteId != null) {
             noteService.findById(selectedNoteId).ifPresent(this::populateEditor);
         }
+        onToast.accept("Gizli notlar kilitlendi");
+    }
+
+    private void exportNoteAsMarkdown(NoteView note) {
+        if (isLocked(note)) {
+            onToast.accept("Kilitli not dışa aktarılamaz; önce kilidi açın");
+            return;
+        }
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Notu Markdown Olarak Dışa Aktar");
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Markdown Dosyası (*.md)", "*.md"));
+        chooser.setInitialFileName(sanitizeFileName(note.title()) + ".md");
+
+        Window owner = notesListView.getScene() != null ? notesListView.getScene().getWindow() : null;
+        File chosen = chooser.showSaveDialog(owner);
+        if (chosen == null) {
+            return;
+        }
+        try {
+            Files.writeString(chosen.toPath(), formatNoteAsMarkdown(note), StandardCharsets.UTF_8);
+            onToast.accept("Not dışa aktarıldı: " + chosen.getName());
+        } catch (IOException ex) {
+            onToast.accept("Dışa aktarma başarısız: " + ex.getMessage());
+        }
+    }
+
+    static String formatNoteAsMarkdown(NoteView note) {
+        StringBuilder sb = new StringBuilder();
+        if (!note.title().isBlank()) {
+            sb.append("# ").append(note.title()).append("\n\n");
+        }
+        if (!note.tags().isEmpty()) {
+            String tagsLine = note.tags().stream()
+                    .map(t -> "#" + t)
+                    .collect(Collectors.joining(" "));
+            sb.append(tagsLine).append("\n\n");
+        }
+        sb.append(note.content());
+        if (!note.content().endsWith("\n")) {
+            sb.append('\n');
+        }
+        return sb.toString();
+    }
+
+    static String sanitizeFileName(String rawTitle) {
+        if (rawTitle == null || rawTitle.isBlank()) {
+            return "basliksiz-not";
+        }
+        String sanitized = rawTitle.trim().replaceAll("[\\\\/:*?\"<>|]+", "-").replaceAll("\\s+", "_");
+        if (sanitized.length() > 64) {
+            sanitized = sanitized.substring(0, 64);
+        }
+        return sanitized.isBlank() ? "basliksiz-not" : sanitized;
     }
 
     private void checkSecretInactivity() {
@@ -325,6 +419,7 @@ public class NotesController {
             if (selectedNoteId != null) {
                 noteService.findById(selectedNoteId).ifPresent(this::populateEditor);
             }
+            onToast.accept("Hareketsizlik nedeniyle gizli notlar otomatik kilitlendi");
         }
     }
 
@@ -531,6 +626,9 @@ public class NotesController {
                             isPopulatingEditor = false;
                         }
                     }
+                    if (previewToggleBtn.isSelected()) {
+                        markdownPreviewScroll.setContent(MarkdownPreviewRenderer.render(refreshed.title(), refreshed.content()));
+                    }
                     rebuildTagChips(refreshed.tags(), refreshed.id(), refreshed.trashed());
                     updateLockButtonVisibility(refreshed);
                 } else {
@@ -610,6 +708,9 @@ public class NotesController {
             contentArea.setEditable(!note.trashed());
             titleField.setText(note.title());
             contentArea.setText(note.content());
+            if (previewToggleBtn.isSelected()) {
+                markdownPreviewScroll.setContent(MarkdownPreviewRenderer.render(note.title(), note.content()));
+            }
             rebuildTagChips(note.tags(), note.id(), note.trashed());
             updateLockButtonVisibility(note);
             statusLabel.setText(note.trashed()
@@ -634,6 +735,9 @@ public class NotesController {
             titleField.clear();
             contentArea.clear();
             tagsContainer.getChildren().clear();
+            if (previewToggleBtn != null && previewToggleBtn.isSelected()) {
+                markdownPreviewScroll.setContent(MarkdownPreviewRenderer.render("", ""));
+            }
             updateLockButtonVisibility(null);
             statusLabel.setText("Yeni not");
         } finally {
@@ -706,6 +810,12 @@ public class NotesController {
             colorMenu.getItems().add(colorItem);
         }
 
+        MenuItem exportItem = new MenuItem("Dışa Aktar (.md)");
+        exportItem.setOnAction(e -> {
+            flushPendingAutosave();
+            noteService.findById(note.id()).ifPresent(this::exportNoteAsMarkdown);
+        });
+
         MenuItem archiveItem = new MenuItem(note.archived() ? "Arşivden Çıkar" : "Arşivle");
         archiveItem.setOnAction(e -> {
             flushPendingAutosave();
@@ -722,7 +832,7 @@ public class NotesController {
             noteService.moveToTrash(note.id());
         });
 
-        menu.getItems().addAll(pinItem, colorMenu, archiveItem, new SeparatorMenuItem(), trashItem);
+        menu.getItems().addAll(pinItem, colorMenu, exportItem, archiveItem, new SeparatorMenuItem(), trashItem);
     }
 
     private NoteView findNoteInList(UUID id) {
