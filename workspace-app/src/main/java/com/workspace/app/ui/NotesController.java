@@ -8,8 +8,11 @@ import com.workspace.core.notes.dto.UpdateNoteRequest;
 import com.workspace.core.notes.event.NoteCreatedEvent;
 import com.workspace.core.notes.event.NoteDeletedEvent;
 import com.workspace.core.notes.event.NoteUpdatedEvent;
+import com.workspace.core.notes.port.NoteSecretVault;
 import com.workspace.core.notes.service.NoteService;
+import javafx.animation.KeyFrame;
 import javafx.animation.PauseTransition;
+import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
@@ -22,6 +25,7 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.OverrunStyle;
+import javafx.scene.control.PasswordField;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
@@ -55,6 +59,7 @@ public class NotesController {
     private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
     private static final Duration AUTOSAVE_DELAY = Duration.millis(650);
     private static final Duration AUTOSAVE_RETRY_DELAY = Duration.seconds(3);
+    private static final java.time.Duration SECRET_INACTIVITY_TIMEOUT = java.time.Duration.ofMinutes(5);
     private static final Pattern SOLO_TAG_LINE = Pattern.compile("^#([\\p{L}][\\p{L}\\p{N}_-]*)\\s*$");
 
     private static final List<ColorOption> NOTE_COLOR_OPTIONS = List.of(
@@ -67,12 +72,16 @@ public class NotesController {
 
     private final NoteService noteService;
     private final EventBus eventBus;
+    private final NoteSecretVault secretVault;
+    private final Runnable onVaultStateChanged;
     private final PauseTransition autosaveTimer = new PauseTransition(AUTOSAVE_DELAY);
     private final PauseTransition emptyTrashConfirmTimer = new PauseTransition(Duration.seconds(3));
+    private final Timeline inactivityLockTimer = new Timeline(new KeyFrame(Duration.seconds(30), e -> checkSecretInactivity()));
     private final List<Subscription> subscriptions = new ArrayList<>();
 
     private UUID selectedNoteId;
     private boolean selectedNoteTrashed = false;
+    private boolean selectedNoteLocked = false;
     private boolean isPopulatingEditor = false;
     private boolean hasPendingChanges = false;
     private boolean awaitingEmptyTrashConfirm = false;
@@ -83,17 +92,36 @@ public class NotesController {
     @FXML private ToggleButton filterTrashBtn;
     @FXML private Button emptyTrashBtn;
     @FXML private ListView<NoteView> notesListView;
+
+    @FXML private VBox editorBox;
+    @FXML private Button lockSecretsBtn;
     @FXML private Label statusLabel;
     @FXML private TextField titleField;
     @FXML private FlowPane tagsContainer;
     @FXML private TextArea contentArea;
 
+    @FXML private VBox secretLockOverlay;
+    @FXML private Label lockTitleLabel;
+    @FXML private Label lockSubtitleLabel;
+    @FXML private PasswordField secretPasswordField;
+    @FXML private PasswordField secretPasswordConfirmField;
+    @FXML private Label lockErrorLabel;
+    @FXML private Button unlockSubmitBtn;
+
     /** Henüz kaydedilmemiş taslak notun geçici etiketleri. */
     private final Set<String> draftTags = new LinkedHashSet<>();
 
-    public NotesController(NoteService noteService, EventBus eventBus) {
+    public NotesController(
+            NoteService noteService,
+            EventBus eventBus,
+            NoteSecretVault secretVault,
+            Runnable onVaultStateChanged
+    ) {
         this.noteService = Objects.requireNonNull(noteService, "NoteService null olamaz.");
         this.eventBus = Objects.requireNonNull(eventBus, "EventBus null olamaz.");
+        this.secretVault = secretVault;
+        this.onVaultStateChanged = onVaultStateChanged != null ? onVaultStateChanged : () -> {
+        };
     }
 
     @FXML
@@ -105,6 +133,9 @@ public class NotesController {
         setupSelectionListener();
         subscribeToDomainEvents();
 
+        inactivityLockTimer.setCycleCount(Timeline.INDEFINITE);
+        inactivityLockTimer.play();
+
         refreshList(true);
         Platform.runLater(() -> contentArea.requestFocus());
     }
@@ -113,6 +144,7 @@ public class NotesController {
         flushPendingAutosave();
         autosaveTimer.stop();
         emptyTrashConfirmTimer.stop();
+        inactivityLockTimer.stop();
         for (Subscription subscription : subscriptions) {
             subscription.cancel();
         }
@@ -120,6 +152,7 @@ public class NotesController {
     }
 
     public void handleKeyPressed(KeyEvent event) {
+        touchSecretActivity();
         if (event.isControlDown() && event.getCode() == KeyCode.N) {
             onNewNoteClick();
             event.consume();
@@ -150,7 +183,7 @@ public class NotesController {
                 ? noteService.findById(selectedNoteId).orElse(null)
                 : null;
 
-        if (current == null || current.trashed() || !filterActiveBtn.isSelected()) {
+        if (current == null || current.trashed() || isLocked(current) || !filterActiveBtn.isSelected()) {
             onNewNoteClick();
             contentArea.setText(calculationText);
         } else {
@@ -160,7 +193,6 @@ public class NotesController {
                     : existing + "\n" + calculationText;
             contentArea.setText(updatedContent);
         }
-        // Ardışık hızlı "Nota Aktar" çağrılarında yarış durumunu önlemek için hemen kaydet
         saveCurrentEditorState();
         contentArea.positionCaret(contentArea.getText().length());
     }
@@ -173,10 +205,26 @@ public class NotesController {
     }
 
     public void flushPendingAutosave() {
-        if (hasPendingChanges && !selectedNoteTrashed) {
+        if (hasPendingChanges && !selectedNoteTrashed && !selectedNoteLocked) {
             autosaveTimer.stop();
             saveCurrentEditorState();
         }
+    }
+
+    public void selectNoteById(UUID noteId) {
+        if (noteId == null) {
+            return;
+        }
+        flushPendingAutosave();
+        if (!filterActiveBtn.isSelected()) {
+            filterActiveBtn.setSelected(true);
+        }
+        if (!searchField.getText().isEmpty()) {
+            searchField.clear();
+        }
+        selectedNoteId = noteId;
+        refreshList(false);
+        noteService.findById(noteId).ifPresent(this::populateEditor);
     }
 
     @FXML
@@ -221,6 +269,120 @@ public class NotesController {
         statusLabel.setText(deletedCount + " not kalıcı silindi");
     }
 
+    @FXML
+    private void onSecretUnlockSubmit() {
+        if (secretVault == null) {
+            return;
+        }
+        String password = secretPasswordField.getText();
+        hideLockError();
+
+        if (!secretVault.hasPasswordConfigured()) {
+            String confirm = secretPasswordConfirmField.getText();
+            if (password == null || password.trim().length() < 4) {
+                showLockError("Parola en az 4 karakter olmalıdır.");
+                return;
+            }
+            if (!password.trim().equals(confirm == null ? "" : confirm.trim())) {
+                showLockError("Parolalar birbiriyle eşleşmiyor.");
+                return;
+            }
+            secretVault.setPassword(password);
+        } else if (!secretVault.unlockWithPassword(password)) {
+            showLockError("Parola hatalı, tekrar deneyin.");
+            secretPasswordField.selectAll();
+            return;
+        }
+
+        secretPasswordField.clear();
+        secretPasswordConfirmField.clear();
+        onVaultStateChanged.run();
+        refreshList(false);
+        if (selectedNoteId != null) {
+            noteService.findById(selectedNoteId).ifPresent(this::populateEditor);
+        }
+    }
+
+    @FXML
+    private void onLockSecretsClick() {
+        if (secretVault == null || !secretVault.isUnlocked()) {
+            return;
+        }
+        flushPendingAutosave();
+        secretVault.lockAll();
+        onVaultStateChanged.run();
+        refreshList(false);
+        if (selectedNoteId != null) {
+            noteService.findById(selectedNoteId).ifPresent(this::populateEditor);
+        }
+    }
+
+    private void checkSecretInactivity() {
+        if (secretVault != null && secretVault.lockIfExpired(SECRET_INACTIVITY_TIMEOUT)) {
+            flushPendingAutosave();
+            onVaultStateChanged.run();
+            refreshList(false);
+            if (selectedNoteId != null) {
+                noteService.findById(selectedNoteId).ifPresent(this::populateEditor);
+            }
+        }
+    }
+
+    private void touchSecretActivity() {
+        if (secretVault != null && secretVault.isUnlocked()) {
+            secretVault.touchActivity();
+        }
+    }
+
+    private boolean isLocked(NoteView note) {
+        return note != null && note.secret() && secretVault != null && !secretVault.isUnlocked();
+    }
+
+    private void showSecretLockOverlay() {
+        boolean configured = secretVault != null && secretVault.hasPasswordConfigured();
+        lockTitleLabel.setText(configured ? "🔒 Gizli Not Kilitli" : "🔒 Kasa Parolası Oluştur");
+        lockSubtitleLabel.setText(configured
+                ? "Bu #gizli notun şifreli içeriğini açmak için parolanızı girin."
+                : "Gizli notları AES-256-GCM ile korumak için en az 4 karakterli bir parola belirleyin.");
+        secretPasswordConfirmField.setVisible(!configured);
+        secretPasswordConfirmField.setManaged(!configured);
+        unlockSubmitBtn.setText(configured ? "Kilidi Aç" : "Parolayı Kaydet ve Aç");
+        secretPasswordField.clear();
+        secretPasswordConfirmField.clear();
+        hideLockError();
+
+        editorBox.setVisible(false);
+        editorBox.setManaged(false);
+        secretLockOverlay.setVisible(true);
+        secretLockOverlay.setManaged(true);
+        Platform.runLater(() -> secretPasswordField.requestFocus());
+    }
+
+    private void hideSecretLockOverlay() {
+        secretLockOverlay.setVisible(false);
+        secretLockOverlay.setManaged(false);
+        editorBox.setVisible(true);
+        editorBox.setManaged(true);
+    }
+
+    private void showLockError(String message) {
+        lockErrorLabel.setText(message);
+        lockErrorLabel.setVisible(true);
+        lockErrorLabel.setManaged(true);
+    }
+
+    private void hideLockError() {
+        lockErrorLabel.setText("");
+        lockErrorLabel.setVisible(false);
+        lockErrorLabel.setManaged(false);
+    }
+
+    private void updateLockButtonVisibility(NoteView note) {
+        boolean showLock = secretVault != null && secretVault.isUnlocked() && note != null && note.secret();
+        lockSecretsBtn.setVisible(showLock);
+        lockSecretsBtn.setManaged(showLock);
+    }
+
     private void setupEmptyTrashConfirmTimer() {
         emptyTrashConfirmTimer.setOnFinished(event -> resetEmptyTrashConfirmation());
     }
@@ -239,9 +401,9 @@ public class NotesController {
         titleField.textProperty().addListener((obs, oldVal, newVal) -> onEditorTextChanged());
         contentArea.textProperty().addListener((obs, oldVal, newVal) -> onEditorTextChanged());
 
-        // Enter tuşu: satırın tamamı tek bir #etiket ise metinden sil, etikete dönüştür
         contentArea.addEventFilter(KeyEvent.KEY_PRESSED, keyEvent -> {
-            if (selectedNoteTrashed || keyEvent.getCode() != KeyCode.ENTER) {
+            touchSecretActivity();
+            if (selectedNoteTrashed || selectedNoteLocked || keyEvent.getCode() != KeyCode.ENTER) {
                 return;
             }
             String text = contentArea.getText();
@@ -271,16 +433,17 @@ public class NotesController {
     }
 
     private void onEditorTextChanged() {
-        if (isPopulatingEditor || selectedNoteTrashed) {
+        if (isPopulatingEditor || selectedNoteTrashed || selectedNoteLocked) {
             return;
         }
+        touchSecretActivity();
         hasPendingChanges = true;
         statusLabel.setText("Yazılıyor...");
         restartAutosaveTimer(AUTOSAVE_DELAY);
     }
 
     private void saveCurrentEditorState() {
-        if (selectedNoteTrashed) {
+        if (selectedNoteTrashed || selectedNoteLocked) {
             hasPendingChanges = false;
             return;
         }
@@ -301,9 +464,11 @@ public class NotesController {
                 selectedNoteTrashed = created.trashed();
                 draftTags.clear();
                 rebuildTagChips(created.tags(), created.id(), created.trashed());
+                updateLockButtonVisibility(created);
             } else {
                 NoteView updated = noteService.updateNote(selectedNoteId, new UpdateNoteRequest(title, content));
                 rebuildTagChips(updated.tags(), updated.id(), updated.trashed());
+                updateLockButtonVisibility(updated);
             }
             statusLabel.setText("Kaydedildi");
         } catch (RuntimeException ex) {
@@ -353,6 +518,11 @@ public class NotesController {
             if (selectedNoteId != null && selectedNoteId.equals(event.note().id())) {
                 NoteView refreshed = findNoteInList(selectedNoteId);
                 if (refreshed != null) {
+                    if (isLocked(refreshed)) {
+                        selectedNoteLocked = true;
+                        showSecretLockOverlay();
+                        return;
+                    }
                     if (!hasPendingChanges && !contentArea.getText().equals(refreshed.content())) {
                         isPopulatingEditor = true;
                         try {
@@ -362,6 +532,7 @@ public class NotesController {
                         }
                     }
                     rebuildTagChips(refreshed.tags(), refreshed.id(), refreshed.trashed());
+                    updateLockButtonVisibility(refreshed);
                 } else {
                     clearEditorForNewNote();
                 }
@@ -423,11 +594,24 @@ public class NotesController {
         try {
             selectedNoteId = note.id();
             selectedNoteTrashed = note.trashed();
+            selectedNoteLocked = isLocked(note);
+
+            if (selectedNoteLocked) {
+                titleField.clear();
+                contentArea.clear();
+                tagsContainer.getChildren().clear();
+                updateLockButtonVisibility(null);
+                showSecretLockOverlay();
+                return;
+            }
+
+            hideSecretLockOverlay();
             titleField.setEditable(!note.trashed());
             contentArea.setEditable(!note.trashed());
             titleField.setText(note.title());
             contentArea.setText(note.content());
             rebuildTagChips(note.tags(), note.id(), note.trashed());
+            updateLockButtonVisibility(note);
             statusLabel.setText(note.trashed()
                     ? "Çöp kutusunda (salt okunur)"
                     : "Son güncelleme: " + note.updatedAt().format(TIME_FORMATTER));
@@ -439,15 +623,18 @@ public class NotesController {
     private void clearEditorForNewNote() {
         isPopulatingEditor = true;
         try {
+            hideSecretLockOverlay();
             notesListView.getSelectionModel().clearSelection();
             selectedNoteId = null;
             selectedNoteTrashed = false;
+            selectedNoteLocked = false;
             titleField.setEditable(true);
             contentArea.setEditable(true);
             draftTags.clear();
             titleField.clear();
             contentArea.clear();
             tagsContainer.getChildren().clear();
+            updateLockButtonVisibility(null);
             statusLabel.setText("Yeni not");
         } finally {
             isPopulatingEditor = false;
@@ -552,10 +739,6 @@ public class NotesController {
     private record ColorOption(String code, String label) {
     }
 
-    /**
-     * Hücre düğümlerini ve bağlam menüsünü tek sefer oluşturup yeniden kullanan,
-     * property binding / listener sızıntısı oluşturmayan ListCell implementasyonu.
-     */
     private final class NoteCardListCell extends ListCell<NoteView> {
 
         private final VBox card = new VBox(4);
@@ -694,12 +877,17 @@ public class NotesController {
                 appliedColorClass = nextColorClass;
             }
 
-            titleLbl.setText(note.title().isBlank() ? "Başlıksız Not" : note.title());
+            String baseTitle = note.title().isBlank() ? "Başlıksız Not" : note.title();
+            titleLbl.setText(note.secret() ? "🔒 " + baseTitle : baseTitle);
             pinBadge.setVisible(note.pinned());
             pinBadge.setManaged(note.pinned());
 
-            String singleLinePreview = note.content().replace("\n", " ").trim();
-            previewLbl.setText(singleLinePreview.isEmpty() ? "(Boş içerik)" : singleLinePreview);
+            if (isLocked(note)) {
+                previewLbl.setText("Gizli not içeriği kilitli");
+            } else {
+                String singleLinePreview = note.content().replace("\n", " ").trim();
+                previewLbl.setText(singleLinePreview.isEmpty() ? "(Boş içerik)" : singleLinePreview);
+            }
 
             if (note.tags().isEmpty()) {
                 tagsLbl.setVisible(false);

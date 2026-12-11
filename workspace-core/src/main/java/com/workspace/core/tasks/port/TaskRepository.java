@@ -9,6 +9,4 @@ public interface TaskRepository {
     List<TaskItem> findAll();
 
     void saveAll(List<TaskItem> tasks);
-
-    String sourceDescription();
 }

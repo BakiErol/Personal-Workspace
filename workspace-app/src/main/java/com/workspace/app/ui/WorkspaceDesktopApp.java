@@ -1,8 +1,10 @@
 package com.workspace.app.ui;
 
 import com.workspace.app.adapter.DemoNotes;
-import com.workspace.app.adapter.InMemoryCalculationRepository;
+import com.workspace.app.adapter.JsonCalculationHistoryRepository;
 import com.workspace.app.adapter.JsonNoteRepository;
+import com.workspace.app.adapter.JsonTaskRepository;
+import com.workspace.app.adapter.NoteSecretManager;
 import com.workspace.core.calculator.event.CalculationHistoryClearedEvent;
 import com.workspace.core.calculator.event.CalculationPerformedEvent;
 import com.workspace.core.calculator.port.CalculationHistoryRepository;
@@ -13,8 +15,10 @@ import com.workspace.core.common.event.Subscription;
 import com.workspace.core.notes.event.NoteCreatedEvent;
 import com.workspace.core.notes.event.NoteDeletedEvent;
 import com.workspace.core.notes.event.NoteUpdatedEvent;
-import com.workspace.core.notes.port.NoteRepository;
 import com.workspace.core.notes.service.NoteService;
+import com.workspace.core.tasks.event.TasksChangedEvent;
+import com.workspace.core.tasks.port.TaskRepository;
+import com.workspace.core.tasks.service.TaskService;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
@@ -51,7 +55,9 @@ public class WorkspaceDesktopApp extends Application {
 
     private final List<Subscription> subscriptions = new ArrayList<>();
     private NotesController notesController;
+    private TasksController tasksController;
     private CalculatorController calculatorController;
+    private NoteSecretManager secretManager;
     private boolean disposed = false;
 
     @Override
@@ -59,18 +65,27 @@ public class WorkspaceDesktopApp extends Application {
         Clock clock = Clock.systemDefaultZone();
         EventBus eventBus = new EventBus();
 
-        // Notlar Modülü Bağımlılıkları (JSON kalıcı depolama + ilk kurulum demo verisi + çöp temizliği)
+        // Gizli Not Kasası + Notlar Modülü Bağımlılıkları
+        secretManager = new NoteSecretManager(NoteSecretManager.defaultStoragePath(), clock);
         Path notesStoragePath = JsonNoteRepository.defaultStoragePath();
         boolean isFirstRun = Files.notExists(notesStoragePath);
-        NoteRepository noteRepository = new JsonNoteRepository(notesStoragePath);
+        JsonNoteRepository noteRepository = new JsonNoteRepository(notesStoragePath, clock, secretManager);
         if (isFirstRun) {
             DemoNotes.populateDemoSeed(noteRepository, clock);
         }
         NoteService noteService = new NoteService(noteRepository, eventBus, clock);
         noteService.purgeExpired();
 
-        // Hesap Makinesi Modülü Bağımlılıkları
-        CalculationHistoryRepository calculationRepository = new InMemoryCalculationRepository();
+        // Görevler Modülü Bağımlılıkları
+        TaskRepository taskRepository = new JsonTaskRepository(JsonTaskRepository.defaultStoragePath(), clock);
+        TaskService taskService = new TaskService(taskRepository, eventBus, clock);
+
+        // Hesap Makinesi Modülü Bağımlılıkları (Kalıcı JSON geçmiş)
+        CalculationHistoryRepository calculationRepository = new JsonCalculationHistoryRepository(
+                JsonCalculationHistoryRepository.defaultStoragePath(),
+                clock,
+                JsonCalculationHistoryRepository.DEFAULT_MAX_ENTRIES
+        );
         CalculatorService calculatorService = CalculatorService.createDefault(
                 calculationRepository,
                 eventBus,
@@ -82,16 +97,22 @@ public class WorkspaceDesktopApp extends Application {
         FXMLLoader notesLoader = new FXMLLoader(getClass().getResource("/com/workspace/app/ui/notes-view.fxml"));
         notesLoader.setControllerFactory(type -> {
             if (type == NotesController.class) {
-                return new NotesController(noteService, eventBus);
+                return new NotesController(noteService, eventBus, secretManager, noteRepository::syncSecrets);
             }
-            try {
-                return type.getDeclaredConstructor().newInstance();
-            } catch (Exception e) {
-                throw new RuntimeException("Controller oluşturulamadı: " + type.getName(), e);
-            }
+            return instantiateDefault(type);
         });
         Parent notesView = notesLoader.load();
         notesController = notesLoader.getController();
+
+        FXMLLoader tasksLoader = new FXMLLoader(getClass().getResource("/com/workspace/app/ui/tasks-view.fxml"));
+        tasksLoader.setControllerFactory(type -> {
+            if (type == TasksController.class) {
+                return new TasksController(taskService, eventBus, clock);
+            }
+            return instantiateDefault(type);
+        });
+        Parent tasksView = tasksLoader.load();
+        tasksController = tasksLoader.getController();
 
         FXMLLoader calculatorLoader = new FXMLLoader(getClass().getResource("/com/workspace/app/ui/calculator-view.fxml"));
         calculatorLoader.setControllerFactory(type -> {
@@ -103,11 +124,7 @@ public class WorkspaceDesktopApp extends Application {
                         notesController::appendCalculation
                 );
             }
-            try {
-                return type.getDeclaredConstructor().newInstance();
-            } catch (Exception e) {
-                throw new RuntimeException("Controller oluşturulamadı: " + type.getName(), e);
-            }
+            return instantiateDefault(type);
         });
         Parent calculatorView = calculatorLoader.load();
         calculatorController = calculatorLoader.getController();
@@ -127,11 +144,15 @@ public class WorkspaceDesktopApp extends Application {
         notesNavBadge.getStyleClass().add("sidebar-badge");
         ToggleButton notesTabButton = createSidebarNavButton("Notlar", notesNavBadge, navGroup, true);
 
+        Label tasksNavBadge = new Label("0");
+        tasksNavBadge.getStyleClass().add("sidebar-badge");
+        ToggleButton tasksTabButton = createSidebarNavButton("Görevler", tasksNavBadge, navGroup, false);
+
         Label calcNavBadge = new Label("0");
         calcNavBadge.getStyleClass().add("sidebar-badge");
         ToggleButton calculatorTabButton = createSidebarNavButton("Hesap Makinesi", calcNavBadge, navGroup, false);
 
-        VBox sidebar = new VBox(brandBox, sectionLabel, notesTabButton, calculatorTabButton);
+        VBox sidebar = new VBox(brandBox, sectionLabel, notesTabButton, tasksTabButton, calculatorTabButton);
         sidebar.setPrefWidth(238);
         sidebar.setMinWidth(220);
         sidebar.getStyleClass().add("glass-sidebar");
@@ -167,34 +188,43 @@ public class WorkspaceDesktopApp extends Application {
 
         // Canlı metrik güncelleme yardımcısı
         Runnable refreshMetrics = () -> {
-            int activeCount = noteService.listActive().size();
-            int calcCount = calculatorService.getRecentHistory(500).size();
-
-            notesNavBadge.setText(String.valueOf(activeCount));
-            calcNavBadge.setText(String.valueOf(calcCount));
+            notesNavBadge.setText(String.valueOf(noteService.listActive().size()));
+            tasksNavBadge.setText(String.valueOf(taskService.countPending()));
+            calcNavBadge.setText(String.valueOf(calculatorService.getRecentHistory(500).size()));
         };
         refreshMetrics.run();
 
         subscriptions.add(eventBus.subscribe(NoteCreatedEvent.class, e -> Platform.runLater(refreshMetrics)));
         subscriptions.add(eventBus.subscribe(NoteUpdatedEvent.class, e -> Platform.runLater(refreshMetrics)));
         subscriptions.add(eventBus.subscribe(NoteDeletedEvent.class, e -> Platform.runLater(refreshMetrics)));
+        subscriptions.add(eventBus.subscribe(TasksChangedEvent.class, e -> Platform.runLater(refreshMetrics)));
         subscriptions.add(eventBus.subscribe(CalculationPerformedEvent.class, e -> Platform.runLater(refreshMetrics)));
         subscriptions.add(eventBus.subscribe(CalculationHistoryClearedEvent.class, e -> Platform.runLater(refreshMetrics)));
 
         // ===== SEKME VE AKSİYON BAĞLANTILARI =====
         notesTabButton.setOnAction(event -> {
             notesTabButton.setSelected(true);
-            setActiveTabStyle(notesTabButton, calculatorTabButton);
+            setActiveTabStyle(notesTabButton, tasksTabButton, calculatorTabButton);
             workspaceTitle.setText("Notlar");
             workspaceSubtitle.setText("Günlük düşünceler, etiketli notlar ve hızlı fikirler");
             workspaceContentCard.getChildren().setAll(notesView);
             notesView.requestFocus();
         });
 
+        tasksTabButton.setOnAction(event -> {
+            notesController.flushPendingAutosave();
+            tasksTabButton.setSelected(true);
+            setActiveTabStyle(tasksTabButton, notesTabButton, calculatorTabButton);
+            workspaceTitle.setText("Görevler");
+            workspaceSubtitle.setText("Öncelikli yapılacaklar, son tarihler ve hızlı takip");
+            workspaceContentCard.getChildren().setAll(tasksView);
+            tasksController.focusNewTaskInput();
+        });
+
         calculatorTabButton.setOnAction(event -> {
             notesController.flushPendingAutosave();
             calculatorTabButton.setSelected(true);
-            setActiveTabStyle(calculatorTabButton, notesTabButton);
+            setActiveTabStyle(calculatorTabButton, notesTabButton, tasksTabButton);
             workspaceTitle.setText("Hesap Makinesi");
             workspaceSubtitle.setText("Hassas hesaplamalar ve tek tıkla nota aktarım");
             workspaceContentCard.getChildren().setAll(calculatorView);
@@ -214,6 +244,10 @@ public class WorkspaceDesktopApp extends Application {
                 event.consume();
                 return;
             } else if (event.isControlDown() && event.getCode() == KeyCode.DIGIT2) {
+                tasksTabButton.fire();
+                event.consume();
+                return;
+            } else if (event.isControlDown() && event.getCode() == KeyCode.DIGIT3) {
                 calculatorTabButton.fire();
                 event.consume();
                 return;
@@ -229,6 +263,8 @@ public class WorkspaceDesktopApp extends Application {
             if (!event.isConsumed()) {
                 if (notesTabButton.isSelected()) {
                     notesController.handleKeyPressed(event);
+                } else if (tasksTabButton.isSelected()) {
+                    tasksController.handleKeyPressed(event);
                 } else if (calculatorTabButton.isSelected()) {
                     calculatorController.handleKeyPressed(event);
                 }
@@ -241,6 +277,8 @@ public class WorkspaceDesktopApp extends Application {
             if (target != null && !isFocusableControl(target)) {
                 if (notesTabButton.isSelected()) {
                     notesView.requestFocus();
+                } else if (tasksTabButton.isSelected()) {
+                    tasksView.requestFocus();
                 } else if (calculatorTabButton.isSelected()) {
                     calculatorView.requestFocus();
                 } else {
@@ -270,13 +308,27 @@ public class WorkspaceDesktopApp extends Application {
         if (notesController != null) {
             notesController.dispose();
         }
+        if (tasksController != null) {
+            tasksController.dispose();
+        }
         if (calculatorController != null) {
             calculatorController.dispose();
+        }
+        if (secretManager != null) {
+            secretManager.lockAll();
         }
         for (Subscription subscription : subscriptions) {
             subscription.cancel();
         }
         subscriptions.clear();
+    }
+
+    private Object instantiateDefault(Class<?> type) {
+        try {
+            return type.getDeclaredConstructor().newInstance();
+        } catch (Exception e) {
+            throw new RuntimeException("Controller oluşturulamadı: " + type.getName(), e);
+        }
     }
 
     private void setActiveTabStyle(ToggleButton active, ToggleButton... inactive) {

@@ -165,4 +165,41 @@ class JsonNoteRepositoryTest {
             assertEquals(2, backups);
         }
     }
+
+    @Test
+    void shouldEncryptSecretNotesOnDiskAndPreserveCiphertextWhenLocked() throws IOException {
+        Path notesFile = tempDir.resolve("notes.json");
+        Path secFile = tempDir.resolve("security.json");
+        java.time.Clock clock = java.time.Clock.systemDefaultZone();
+
+        NoteSecretManager vault = new NoteSecretManager(secFile, clock);
+        vault.setPassword("kasa-parola-123");
+
+        JsonNoteRepository writerRepo = new JsonNoteRepository(notesFile, clock, vault);
+        LocalDateTime now = LocalDateTime.of(2026, 12, 11, 16, 0);
+        Note secretNote = Note.createNew("Kasa", "Çok gizli banka şifresi #gizli", NoteColor.AMBER, now);
+        writerRepo.save(secretNote);
+
+        // Diskte düz metin bulunmamalı
+        String diskJson = Files.readString(notesFile);
+        assertFalse(diskJson.contains("banka şifresi"), "Gizli not içeriği diskte şifreli saklanmalı");
+        assertTrue(diskJson.contains("\"encrypted\" : true"));
+
+        // Kilitliyken yeniden yüklenince içerik boş/maskeli dönmeli, meta değişiklikte şifreli metin korunmalı
+        NoteSecretManager lockedVault = new NoteSecretManager(secFile, clock);
+        JsonNoteRepository lockedRepo = new JsonNoteRepository(notesFile, clock, lockedVault);
+        Note loadedLocked = lockedRepo.findById(secretNote.id()).orElseThrow();
+        assertTrue(loadedLocked.isSecret());
+        assertEquals("", loadedLocked.content());
+
+        loadedLocked.pin(now.plusMinutes(2));
+        lockedRepo.save(loadedLocked);
+
+        // Parola açılıp senkronize edilince orijinal içerik geri gelmeli
+        assertTrue(lockedVault.unlockWithPassword("kasa-parola-123"));
+        lockedRepo.syncSecrets();
+        Note unlocked = lockedRepo.findById(secretNote.id()).orElseThrow();
+        assertEquals("Çok gizli banka şifresi #gizli", unlocked.content());
+        assertTrue(unlocked.isPinned());
+    }
 }
