@@ -98,7 +98,7 @@ public class TasksController {
     }
 
     public void handleKeyPressed(KeyEvent event) {
-        if (event.isControlDown() && event.getCode() == KeyCode.N) {
+        if (event.isControlDown() && !event.isAltDown() && event.getCode() == KeyCode.N) {
             focusNewTaskInput();
             event.consume();
         } else if (event.getCode() == KeyCode.ESCAPE && taskInputField.isFocused()) {
@@ -192,8 +192,8 @@ public class TasksController {
         private TaskCardListCell(ListView<TaskItemView> listView) {
             row.setAlignment(Pos.CENTER_LEFT);
             row.getStyleClass().add("task-card");
-            row.prefWidthProperty().bind(listView.widthProperty().subtract(20));
-            row.maxWidthProperty().bind(listView.widthProperty().subtract(20));
+            row.prefWidthProperty().bind(listView.widthProperty().subtract(8));
+            row.maxWidthProperty().bind(listView.widthProperty().subtract(8));
 
             checkBox.getStyleClass().add("task-checkbox");
             checkBox.setOnAction(e -> {

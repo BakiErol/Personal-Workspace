@@ -167,12 +167,12 @@ public class NotesController {
 
     public void handleKeyPressed(KeyEvent event) {
         touchSecretActivity();
-        if (event.isControlDown() && event.getCode() == KeyCode.N) {
+        if (event.isControlDown() && !event.isAltDown() && event.getCode() == KeyCode.N) {
             onNewNoteClick();
             event.consume();
             return;
         }
-        if (event.isControlDown() && event.getCode() == KeyCode.P) {
+        if (event.isControlDown() && !event.isAltDown() && event.getCode() == KeyCode.P) {
             previewToggleBtn.fire();
             event.consume();
             return;
@@ -252,8 +252,9 @@ public class NotesController {
         boolean previewMode = previewToggleBtn.isSelected();
         if (previewMode) {
             flushPendingAutosave();
-            markdownPreviewScroll.setContent(MarkdownPreviewRenderer.render(titleField.getText(), contentArea.getText()));
+            markdownPreviewScroll.setContent(MarkdownPreviewRenderer.render(contentArea.getText()));
         }
+        titleField.setEditable(!previewMode && !selectedNoteTrashed);
         markdownPreviewScroll.setVisible(previewMode);
         markdownPreviewScroll.setManaged(previewMode);
         contentArea.setVisible(!previewMode);
@@ -558,10 +559,38 @@ public class NotesController {
                 selectedNoteId = created.id();
                 selectedNoteTrashed = created.trashed();
                 draftTags.clear();
+                if (isLocked(created)) {
+                    selectedNoteLocked = true;
+                    isPopulatingEditor = true;
+                    try {
+                        titleField.clear();
+                        contentArea.clear();
+                        tagsContainer.getChildren().clear();
+                    } finally {
+                        isPopulatingEditor = false;
+                    }
+                    updateLockButtonVisibility(null);
+                    showSecretLockOverlay();
+                    return;
+                }
                 rebuildTagChips(created.tags(), created.id(), created.trashed());
                 updateLockButtonVisibility(created);
             } else {
                 NoteView updated = noteService.updateNote(selectedNoteId, new UpdateNoteRequest(title, content));
+                if (isLocked(updated)) {
+                    selectedNoteLocked = true;
+                    isPopulatingEditor = true;
+                    try {
+                        titleField.clear();
+                        contentArea.clear();
+                        tagsContainer.getChildren().clear();
+                    } finally {
+                        isPopulatingEditor = false;
+                    }
+                    updateLockButtonVisibility(null);
+                    showSecretLockOverlay();
+                    return;
+                }
                 rebuildTagChips(updated.tags(), updated.id(), updated.trashed());
                 updateLockButtonVisibility(updated);
             }
@@ -606,6 +635,10 @@ public class NotesController {
             selectedNoteId = event.note().id();
             selectedNoteTrashed = event.note().trashed();
             refreshList(false);
+            if (isLocked(event.note())) {
+                selectedNoteLocked = true;
+                showSecretLockOverlay();
+            }
         })));
 
         subscriptions.add(eventBus.subscribe(NoteUpdatedEvent.class, event -> Platform.runLater(() -> {
@@ -627,7 +660,7 @@ public class NotesController {
                         }
                     }
                     if (previewToggleBtn.isSelected()) {
-                        markdownPreviewScroll.setContent(MarkdownPreviewRenderer.render(refreshed.title(), refreshed.content()));
+                        markdownPreviewScroll.setContent(MarkdownPreviewRenderer.render(refreshed.content()));
                     }
                     rebuildTagChips(refreshed.tags(), refreshed.id(), refreshed.trashed());
                     updateLockButtonVisibility(refreshed);
@@ -709,7 +742,7 @@ public class NotesController {
             titleField.setText(note.title());
             contentArea.setText(note.content());
             if (previewToggleBtn.isSelected()) {
-                markdownPreviewScroll.setContent(MarkdownPreviewRenderer.render(note.title(), note.content()));
+                markdownPreviewScroll.setContent(MarkdownPreviewRenderer.render(note.content()));
             }
             rebuildTagChips(note.tags(), note.id(), note.trashed());
             updateLockButtonVisibility(note);
@@ -736,7 +769,7 @@ public class NotesController {
             contentArea.clear();
             tagsContainer.getChildren().clear();
             if (previewToggleBtn != null && previewToggleBtn.isSelected()) {
-                markdownPreviewScroll.setContent(MarkdownPreviewRenderer.render("", ""));
+                markdownPreviewScroll.setContent(MarkdownPreviewRenderer.render(""));
             }
             updateLockButtonVisibility(null);
             statusLabel.setText("Yeni not");

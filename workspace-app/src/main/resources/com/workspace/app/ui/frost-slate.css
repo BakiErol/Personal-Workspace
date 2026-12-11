@@ -515,6 +515,11 @@
     -fx-text-fill: -text-on-dark;
 }
 
+.btn-note-danger:disabled {
+    -fx-opacity: 0.55;
+    -fx-text-fill: -text-secondary;
+}
+
 .note-card-more-btn {
     -fx-background-color: transparent;
     -fx-text-fill: -text-secondary;
@@ -718,6 +723,22 @@
     -fx-border-radius: 999;
     -fx-background-radius: 999;
     -fx-font-size: 12px;
+}
+
+.tasks-date-picker > .text-field {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-text-fill: -text-primary;
+    -fx-prompt-text-fill: -text-secondary;
+    -fx-padding: 5 6 5 12;
+}
+
+.tasks-date-picker > .arrow-button {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-background-radius: 0 999 999 0;
+    -fx-padding: 4 10 4 6;
+    -fx-cursor: hand;
 }
 
 .tasks-list-container {

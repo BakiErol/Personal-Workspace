@@ -36,6 +36,9 @@ public interface WorkspaceModule {
     default void onKeyPressed(KeyEvent event) {
     }
 
+    default void onKeyTyped(KeyEvent event) {
+    }
+
     default void dispose() {
     }
 }

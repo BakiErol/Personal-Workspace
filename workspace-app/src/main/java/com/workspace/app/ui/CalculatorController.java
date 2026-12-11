@@ -113,22 +113,20 @@ public class CalculatorController {
             return;
         }
 
-        if (event.isControlDown() && event.getCode() == KeyCode.C) {
+        if (event.isControlDown() && !event.isAltDown() && event.getCode() == KeyCode.C) {
             copyDisplayToClipboard();
             event.consume();
             return;
         }
 
-        if (event.isControlDown() && event.getCode() == KeyCode.V) {
+        if (event.isControlDown() && !event.isAltDown() && event.getCode() == KeyCode.V) {
             pasteFromClipboard();
             event.consume();
             return;
         }
 
         KeyCode code = event.getCode();
-        String text = event.getText();
-
-        if (code == KeyCode.ENTER || "=".equals(text)) {
+        if (code == KeyCode.ENTER) {
             onEqualsClick();
             event.consume();
         } else if (code == KeyCode.BACK_SPACE) {
@@ -137,26 +135,44 @@ public class CalculatorController {
         } else if (code == KeyCode.F9) {
             onNegateClick();
             event.consume();
-        } else if ("+".equals(text) || code == KeyCode.ADD) {
+        }
+    }
+
+    /**
+     * Klavye düzeninden (Türkçe Q Shift+7 -> '/', Shift+5 -> '%', Numpad vb.) bağımsız
+     * karakter girişlerini KEY_TYPED üzerinden yakalar.
+     */
+    public void handleKeyTyped(KeyEvent event) {
+        if (historyOverlay.isVisible() || event.isControlDown() && !event.isAltDown()) {
+            return;
+        }
+        String ch = event.getCharacter();
+        if (ch == null || ch.isEmpty()) {
+            return;
+        }
+        if ("=".equals(ch)) {
+            onEqualsClick();
+            event.consume();
+        } else if ("+".equals(ch)) {
             render(session.pressOperator("+"));
             event.consume();
-        } else if ("-".equals(text) || code == KeyCode.SUBTRACT) {
+        } else if ("-".equals(ch)) {
             render(session.pressOperator("-"));
             event.consume();
-        } else if ("*".equals(text) || "x".equalsIgnoreCase(text) || code == KeyCode.MULTIPLY) {
+        } else if ("*".equals(ch) || "x".equalsIgnoreCase(ch) || "×".equals(ch)) {
             render(session.pressOperator("X"));
             event.consume();
-        } else if ("/".equals(text) || code == KeyCode.DIVIDE) {
+        } else if ("/".equals(ch) || "÷".equals(ch)) {
             render(session.pressOperator("/"));
             event.consume();
-        } else if ("%".equals(text)) {
+        } else if ("%".equals(ch)) {
             onPercentClick();
             event.consume();
-        } else if (",".equals(text) || ".".equals(text) || code == KeyCode.DECIMAL) {
+        } else if (",".equals(ch) || ".".equals(ch)) {
             render(session.pressDigit(","));
             event.consume();
-        } else if (text != null && text.length() == 1 && Character.isDigit(text.charAt(0))) {
-            render(session.pressDigit(text));
+        } else if (ch.length() == 1 && Character.isDigit(ch.charAt(0))) {
+            render(session.pressDigit(ch));
             event.consume();
         }
     }

@@ -186,13 +186,15 @@ public class DashboardController {
         String activeProfile = layoutStore.activeWorkspace();
         List<String> widgetIds = layoutStore.widgetsFor(activeProfile);
 
+        List<WidgetDefinition> defs = new ArrayList<>();
+        for (String id : widgetIds) {
+            WidgetDefinition.findById(id).ifPresent(defs::add);
+        }
+
         int col = 0;
         int row = 0;
-        for (String id : widgetIds) {
-            WidgetDefinition def = WidgetDefinition.findById(id).orElse(null);
-            if (def == null) {
-                continue;
-            }
+        for (int i = 0; i < defs.size(); i++) {
+            WidgetDefinition def = defs.get(i);
             WidgetSpan span = def.defaultSpan();
             int colSpan = Math.min(span.columnSpan(), GRID_COLUMNS);
             int rowSpan = Math.max(1, span.rowSpan());
@@ -200,6 +202,13 @@ public class DashboardController {
             if (col + colSpan > GRID_COLUMNS) {
                 col = 0;
                 row++;
+            }
+
+            // Satırdaki son kartın sağında boş sütun kalıyorsa (sonraki kart sığmıyorsa veya son elemansa) genişlet
+            boolean isLast = (i == defs.size() - 1);
+            int nextSpan = isLast ? GRID_COLUMNS + 1 : Math.min(defs.get(i + 1).defaultSpan().columnSpan(), GRID_COLUMNS);
+            if (col + colSpan < GRID_COLUMNS && col + colSpan + nextSpan > GRID_COLUMNS) {
+                colSpan = GRID_COLUMNS - col;
             }
 
             VBox card = buildWidgetCard(def);
@@ -349,6 +358,7 @@ public class DashboardController {
     private VBox createWidgetShell(String title, String badgeText, Runnable onOpenAction) {
         Label titleLbl = new Label(title);
         titleLbl.getStyleClass().add("bento-card-title");
+        titleLbl.setMinWidth(Region.USE_PREF_SIZE);
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
@@ -356,15 +366,17 @@ public class DashboardController {
         HBox header = new HBox(8, titleLbl, spacer);
         header.setAlignment(Pos.CENTER_LEFT);
 
-        if (badgeText != null && !badgeText.isBlank()) {
+        if (onOpenAction == null && badgeText != null && !badgeText.isBlank()) {
             Label badge = new Label(badgeText);
             badge.getStyleClass().add("bento-card-badge");
+            badge.setMinWidth(Region.USE_PREF_SIZE);
             header.getChildren().add(badge);
         }
 
         if (onOpenAction != null) {
             Button openBtn = new Button("Aç →");
             openBtn.getStyleClass().add("bento-open-btn");
+            openBtn.setMinWidth(Region.USE_PREF_SIZE);
             openBtn.setOnAction(e -> onOpenAction.run());
             header.getChildren().add(openBtn);
         }

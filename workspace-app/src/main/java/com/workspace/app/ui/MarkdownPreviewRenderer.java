@@ -24,16 +24,9 @@ final class MarkdownPreviewRenderer {
     private MarkdownPreviewRenderer() {
     }
 
-    static VBox render(String title, String markdown) {
+    static VBox render(String markdown) {
         VBox container = new VBox(8);
         container.getStyleClass().add("md-preview-root");
-
-        if (title != null && !title.isBlank()) {
-            Label titleLbl = new Label(title);
-            titleLbl.getStyleClass().add("md-h1");
-            titleLbl.setWrapText(true);
-            container.getChildren().add(titleLbl);
-        }
 
         List<Block> blocks = parseBlocks(markdown);
         if (blocks.isEmpty()) {
@@ -111,7 +104,7 @@ final class MarkdownPreviewRenderer {
             case QUOTE -> buildFlow("❝ " + block.text(), "md-quote");
             case BULLET -> buildFlow("•  " + block.text(), "md-bullet");
             case CHECK_OPEN -> buildFlow("☐  " + block.text(), "md-bullet");
-            case CHECK_DONE -> buildFlow("☑  " + block.text(), "md-check-done");
+            case CHECK_DONE -> buildFlow("☑  " + block.text(), "md-bullet", "md-check-done");
             case PARAGRAPH -> buildFlow(block.text(), "md-paragraph");
         };
     }
@@ -124,9 +117,9 @@ final class MarkdownPreviewRenderer {
         return label;
     }
 
-    private static TextFlow buildFlow(String text, String styleClass) {
+    private static TextFlow buildFlow(String text, String... styleClasses) {
         TextFlow flow = new TextFlow();
-        flow.getStyleClass().add(styleClass);
+        flow.getStyleClass().addAll(styleClasses);
 
         Matcher matcher = INLINE_TOKEN.matcher(text);
         int last = 0;

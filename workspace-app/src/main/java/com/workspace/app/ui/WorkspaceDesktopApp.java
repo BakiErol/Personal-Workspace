@@ -177,6 +177,8 @@ public class WorkspaceDesktopApp extends Application {
                 },
                 event -> {
                 },
+                event -> {
+                },
                 dashboardController::dispose
         ));
         modules.add(new SimpleWorkspaceModule(
@@ -190,6 +192,8 @@ public class WorkspaceDesktopApp extends Application {
                 notesView::requestFocus,
                 notesController::flushPendingAutosave,
                 notesController::handleKeyPressed,
+                event -> {
+                },
                 notesController::dispose
         ));
         modules.add(new SimpleWorkspaceModule(
@@ -204,6 +208,8 @@ public class WorkspaceDesktopApp extends Application {
                 () -> {
                 },
                 tasksController::handleKeyPressed,
+                event -> {
+                },
                 tasksController::dispose
         ));
         modules.add(new SimpleWorkspaceModule(
@@ -218,6 +224,7 @@ public class WorkspaceDesktopApp extends Application {
                 () -> {
                 },
                 calculatorController::handleKeyPressed,
+                calculatorController::handleKeyTyped,
                 calculatorController::dispose
         ));
 
@@ -309,9 +316,9 @@ public class WorkspaceDesktopApp extends Application {
             scene.getStylesheets().add(cssResource.toExternalForm());
         }
 
-        // Global Kısayollar & Aktif Modüle Delegasyon
+        // Global Kısayollar & Aktif Modüle Delegasyon (AltGr = Ctrl+Alt çakışmasını engelle)
         scene.setOnKeyPressed(event -> {
-            if (event.isControlDown()) {
+            if (event.isControlDown() && !event.isAltDown() && !event.isMetaDown()) {
                 for (WorkspaceModule module : modules) {
                     if (event.getCode() == module.shortcutKey()) {
                         activateModule(module);
@@ -329,6 +336,12 @@ public class WorkspaceDesktopApp extends Application {
 
             if (!event.isConsumed() && activeModule != null) {
                 activeModule.onKeyPressed(event);
+            }
+        });
+
+        scene.setOnKeyTyped(event -> {
+            if (!event.isConsumed() && activeModule != null) {
+                activeModule.onKeyTyped(event);
             }
         });
 
@@ -462,8 +475,8 @@ public class WorkspaceDesktopApp extends Application {
             WindowStateRepository.WindowState state = new WindowStateRepository.WindowState(
                     Math.max(960.0, width),
                     Math.max(640.0, height),
-                    stage.isMaximized() ? null : stage.getX(),
-                    stage.isMaximized() ? null : stage.getY(),
+                    stage.isMaximized() ? null : Math.max(0.0, stage.getX()),
+                    stage.isMaximized() ? null : Math.max(0.0, stage.getY()),
                     stage.isMaximized(),
                     activeModule != null ? activeModule.id() : "notes"
             );
@@ -562,6 +575,7 @@ public class WorkspaceDesktopApp extends Application {
             Runnable activateAction,
             Runnable deactivateAction,
             java.util.function.Consumer<KeyEvent> keyHandler,
+            java.util.function.Consumer<KeyEvent> keyTypedHandler,
             Runnable disposeAction
     ) implements WorkspaceModule {
         @Override
@@ -582,6 +596,11 @@ public class WorkspaceDesktopApp extends Application {
         @Override
         public void onKeyPressed(KeyEvent event) {
             keyHandler.accept(event);
+        }
+
+        @Override
+        public void onKeyTyped(KeyEvent event) {
+            keyTypedHandler.accept(event);
         }
 
         @Override

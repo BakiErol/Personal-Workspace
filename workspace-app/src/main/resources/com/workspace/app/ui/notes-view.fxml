@@ -23,7 +23,7 @@
     <left>
         <VBox prefWidth="310.0" spacing="10.0" styleClass="notes-sidebar">
             <HBox alignment="CENTER_LEFT" spacing="8.0">
-                <Label styleClass="notes-header-title" text="Notlar" />
+                <Label styleClass="notes-header-title" text="Tüm Notlar" />
                 <Region HBox.hgrow="ALWAYS" />
                 <Button fx:id="newNoteButton" mnemonicParsing="false" onAction="#onNewNoteClick"
                         styleClass="btn-primary-pill" text="+ Yeni" />
