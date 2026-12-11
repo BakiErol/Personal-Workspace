@@ -1,6 +1,7 @@
 package com.workspace.app.ui;
 
 import com.workspace.core.common.event.EventBus;
+import com.workspace.core.common.event.Subscription;
 import com.workspace.core.notes.dto.CreateNoteRequest;
 import com.workspace.core.notes.dto.NoteView;
 import com.workspace.core.notes.dto.UpdateNoteRequest;
@@ -18,7 +19,10 @@ import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.control.Menu;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.OverrunStyle;
+import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
@@ -27,39 +31,48 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
-import javafx.geometry.Pos;
+import javafx.scene.paint.Color;
 import javafx.util.Duration;
 
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-import javafx.scene.control.OverrunStyle;
-import javafx.scene.layout.Region;
-import javafx.scene.paint.Color;
-
 public class NotesController {
 
     private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
+    private static final Duration AUTOSAVE_DELAY = Duration.millis(650);
+    private static final Duration AUTOSAVE_RETRY_DELAY = Duration.seconds(3);
+    private static final Pattern SOLO_TAG_LINE = Pattern.compile("^#([\\p{L}][\\p{L}\\p{N}_-]*)\\s*$");
+
+    private static final List<ColorOption> NOTE_COLOR_OPTIONS = List.of(
+            new ColorOption("DEFAULT", "Varsayılan"),
+            new ColorOption("SKY", "Gökyüzü"),
+            new ColorOption("EMERALD", "Zümrüt"),
+            new ColorOption("CORAL", "Mercan"),
+            new ColorOption("AMBER", "Kehribar")
+    );
 
     private final NoteService noteService;
     private final EventBus eventBus;
-    private static final Duration AUTOSAVE_DELAY = Duration.millis(650);
-    private static final Duration AUTOSAVE_RETRY_DELAY = Duration.seconds(3);
     private final PauseTransition autosaveTimer = new PauseTransition(AUTOSAVE_DELAY);
     private final PauseTransition emptyTrashConfirmTimer = new PauseTransition(Duration.seconds(3));
+    private final List<Subscription> subscriptions = new ArrayList<>();
 
     private UUID selectedNoteId;
+    private boolean selectedNoteTrashed = false;
     private boolean isPopulatingEditor = false;
     private boolean hasPendingChanges = false;
     private boolean awaitingEmptyTrashConfirm = false;
@@ -70,18 +83,13 @@ public class NotesController {
     @FXML private ToggleButton filterTrashBtn;
     @FXML private Button emptyTrashBtn;
     @FXML private ListView<NoteView> notesListView;
-
     @FXML private Label statusLabel;
-
     @FXML private TextField titleField;
     @FXML private FlowPane tagsContainer;
     @FXML private TextArea contentArea;
 
     /** Henüz kaydedilmemiş taslak notun geçici etiketleri. */
     private final Set<String> draftTags = new LinkedHashSet<>();
-    /** Satırın tamamı tek bir #etiket'ten oluştuğunda Enter ile yakalanır. */
-    private static final Pattern SOLO_TAG_LINE =
-            Pattern.compile("^#([\\p{L}][\\p{L}\\p{N}_-]*)\\s*$");
 
     public NotesController(NoteService noteService, EventBus eventBus) {
         this.noteService = Objects.requireNonNull(noteService, "NoteService null olamaz.");
@@ -99,6 +107,16 @@ public class NotesController {
 
         refreshList(true);
         Platform.runLater(() -> contentArea.requestFocus());
+    }
+
+    public void dispose() {
+        flushPendingAutosave();
+        autosaveTimer.stop();
+        emptyTrashConfirmTimer.stop();
+        for (Subscription subscription : subscriptions) {
+            subscription.cancel();
+        }
+        subscriptions.clear();
     }
 
     public void handleKeyPressed(KeyEvent event) {
@@ -128,7 +146,10 @@ public class NotesController {
         }
         flushPendingAutosave();
 
-        NoteView current = selectedNoteId != null ? findNoteInList(selectedNoteId) : null;
+        NoteView current = selectedNoteId != null
+                ? noteService.findById(selectedNoteId).orElse(null)
+                : null;
+
         if (current == null || current.trashed() || !filterActiveBtn.isSelected()) {
             onNewNoteClick();
             contentArea.setText(calculationText);
@@ -139,18 +160,22 @@ public class NotesController {
                     : existing + "\n" + calculationText;
             contentArea.setText(updatedContent);
         }
+        // Ardışık hızlı "Nota Aktar" çağrılarında yarış durumunu önlemek için hemen kaydet
+        saveCurrentEditorState();
         contentArea.positionCaret(contentArea.getText().length());
-        contentArea.requestFocus();
-    }
-
-    public void createNewNoteFromShell() {
-        onNewNoteClick();
     }
 
     public void focusSearchFromShell() {
         if (searchField != null) {
             searchField.requestFocus();
             searchField.selectAll();
+        }
+    }
+
+    public void flushPendingAutosave() {
+        if (hasPendingChanges && !selectedNoteTrashed) {
+            autosaveTimer.stop();
+            saveCurrentEditorState();
         }
     }
 
@@ -216,20 +241,22 @@ public class NotesController {
 
         // Enter tuşu: satırın tamamı tek bir #etiket ise metinden sil, etikete dönüştür
         contentArea.addEventFilter(KeyEvent.KEY_PRESSED, keyEvent -> {
-            if (keyEvent.getCode() != KeyCode.ENTER) return;
+            if (selectedNoteTrashed || keyEvent.getCode() != KeyCode.ENTER) {
+                return;
+            }
             String text = contentArea.getText();
             int caret = contentArea.getCaretPosition();
-            // Caret'in solundaki satırı bul
             int lineStart = text.lastIndexOf('\n', caret - 1) + 1;
             String currentLine = text.substring(lineStart, caret);
-            Matcher m = SOLO_TAG_LINE.matcher(currentLine.strip());
-            if (!m.matches()) return;
+            Matcher matcher = SOLO_TAG_LINE.matcher(currentLine.strip());
+            if (!matcher.matches()) {
+                return;
+            }
 
-            String tag = m.group(1);
+            String tag = matcher.group(1);
             keyEvent.consume();
-            // Satırı ve varsa önceki \n'yi sil
             int deleteFrom = lineStart > 0 ? lineStart - 1 : lineStart;
-            int deleteTo   = Math.min(caret, text.length());
+            int deleteTo = Math.min(caret, text.length());
             String newText = text.substring(0, deleteFrom) + text.substring(deleteTo);
             contentArea.setText(newText);
             contentArea.positionCaret(deleteFrom);
@@ -238,13 +265,13 @@ public class NotesController {
                 noteService.addTag(selectedNoteId, tag);
             } else {
                 draftTags.add(tag);
-                rebuildTagChips(draftTags, null);
+                rebuildTagChips(draftTags, null, false);
             }
         });
     }
 
     private void onEditorTextChanged() {
-        if (isPopulatingEditor) {
+        if (isPopulatingEditor || selectedNoteTrashed) {
             return;
         }
         hasPendingChanges = true;
@@ -252,14 +279,11 @@ public class NotesController {
         restartAutosaveTimer(AUTOSAVE_DELAY);
     }
 
-    private void flushPendingAutosave() {
-        if (hasPendingChanges) {
-            autosaveTimer.stop();
-            saveCurrentEditorState();
-        }
-    }
-
     private void saveCurrentEditorState() {
+        if (selectedNoteTrashed) {
+            hasPendingChanges = false;
+            return;
+        }
         hasPendingChanges = false;
         String title = titleField.getText();
         String content = contentArea.getText();
@@ -270,17 +294,19 @@ public class NotesController {
                     statusLabel.setText("Hazır");
                     return;
                 }
-                NoteView created = noteService.createNote(new CreateNoteRequest(title, content, "DEFAULT", new LinkedHashSet<>(draftTags)));
+                NoteView created = noteService.createNote(
+                        new CreateNoteRequest(title, content, "DEFAULT", new LinkedHashSet<>(draftTags))
+                );
                 selectedNoteId = created.id();
+                selectedNoteTrashed = created.trashed();
                 draftTags.clear();
-                rebuildTagChips(created.tags(), created.id());
+                rebuildTagChips(created.tags(), created.id(), created.trashed());
             } else {
                 NoteView updated = noteService.updateNote(selectedNoteId, new UpdateNoteRequest(title, content));
-                rebuildTagChips(updated.tags(), updated.id());
+                rebuildTagChips(updated.tags(), updated.id(), updated.trashed());
             }
             statusLabel.setText("Kaydedildi");
         } catch (RuntimeException ex) {
-            // Disk hatası vb.: değişiklik bekleyen olarak kalır, kullanıcı bilgilendirilir.
             hasPendingChanges = true;
             statusLabel.setText("Kaydedilemedi, tekrar denenecek");
             restartAutosaveTimer(AUTOSAVE_RETRY_DELAY);
@@ -316,29 +342,38 @@ public class NotesController {
     }
 
     private void subscribeToDomainEvents() {
-        eventBus.subscribe(NoteCreatedEvent.class, event -> Platform.runLater(() -> {
+        subscriptions.add(eventBus.subscribe(NoteCreatedEvent.class, event -> Platform.runLater(() -> {
             selectedNoteId = event.note().id();
+            selectedNoteTrashed = event.note().trashed();
             refreshList(false);
-        }));
+        })));
 
-        eventBus.subscribe(NoteUpdatedEvent.class, event -> Platform.runLater(() -> {
+        subscriptions.add(eventBus.subscribe(NoteUpdatedEvent.class, event -> Platform.runLater(() -> {
             refreshList(false);
             if (selectedNoteId != null && selectedNoteId.equals(event.note().id())) {
                 NoteView refreshed = findNoteInList(selectedNoteId);
                 if (refreshed != null) {
-                    rebuildTagChips(refreshed.tags(), refreshed.id());
+                    if (!hasPendingChanges && !contentArea.getText().equals(refreshed.content())) {
+                        isPopulatingEditor = true;
+                        try {
+                            contentArea.setText(refreshed.content());
+                        } finally {
+                            isPopulatingEditor = false;
+                        }
+                    }
+                    rebuildTagChips(refreshed.tags(), refreshed.id(), refreshed.trashed());
                 } else {
                     clearEditorForNewNote();
                 }
             }
-        }));
+        })));
 
-        eventBus.subscribe(NoteDeletedEvent.class, event -> Platform.runLater(() -> {
+        subscriptions.add(eventBus.subscribe(NoteDeletedEvent.class, event -> Platform.runLater(() -> {
             if (selectedNoteId != null && selectedNoteId.equals(event.noteId())) {
                 clearEditorForNewNote();
             }
             refreshList(false);
-        }));
+        })));
     }
 
     private void refreshList(boolean selectFirstIfEmpty) {
@@ -387,10 +422,15 @@ public class NotesController {
         isPopulatingEditor = true;
         try {
             selectedNoteId = note.id();
+            selectedNoteTrashed = note.trashed();
+            titleField.setEditable(!note.trashed());
+            contentArea.setEditable(!note.trashed());
             titleField.setText(note.title());
             contentArea.setText(note.content());
-            rebuildTagChips(note.tags(), note.id());
-            statusLabel.setText("Son güncelleme: " + note.updatedAt().format(TIME_FORMATTER));
+            rebuildTagChips(note.tags(), note.id(), note.trashed());
+            statusLabel.setText(note.trashed()
+                    ? "Çöp kutusunda (salt okunur)"
+                    : "Son güncelleme: " + note.updatedAt().format(TIME_FORMATTER));
         } finally {
             isPopulatingEditor = false;
         }
@@ -401,6 +441,9 @@ public class NotesController {
         try {
             notesListView.getSelectionModel().clearSelection();
             selectedNoteId = null;
+            selectedNoteTrashed = false;
+            titleField.setEditable(true);
+            contentArea.setEditable(true);
             draftTags.clear();
             titleField.clear();
             contentArea.clear();
@@ -411,15 +454,7 @@ public class NotesController {
         }
     }
 
-    /**
-     * Verilen etiket kümesinden chip (rozet) node'larını oluşturup tagsContainer'ı yeniler.
-     * Her chip: HBox → Label("#etiket") + Button("×").
-     * Etikete tıklamak arama kutusunu filtreler; × etiket siler.
-     *
-     * @param tags    gösterilecek etiketler
-     * @param noteId  kaydedilmiş notun id'si (null ise taslak → draftTags üzerinde çalışır)
-     */
-    private void rebuildTagChips(Collection<String> tags, UUID noteId) {
+    private void rebuildTagChips(Collection<String> tags, UUID noteId, boolean readOnly) {
         tagsContainer.getChildren().clear();
         for (String tag : tags) {
             HBox chip = new HBox(4);
@@ -429,26 +464,29 @@ public class NotesController {
             Label lbl = new Label("#" + tag);
             lbl.getStyleClass().add("tag-chip-label");
             lbl.setOnMouseClicked(e -> searchField.setText("#" + tag));
+            chip.getChildren().add(lbl);
 
-            Button removeBtn = new Button("×");
-            removeBtn.getStyleClass().add("tag-chip-remove");
-            removeBtn.setOnAction(e -> {
-                if (noteId != null) {
-                    noteService.removeTag(noteId, tag);
-                } else {
-                    draftTags.remove(tag);
-                    rebuildTagChips(draftTags, null);
-                }
-            });
+            if (!readOnly) {
+                Button removeBtn = new Button("×");
+                removeBtn.getStyleClass().add("tag-chip-remove");
+                removeBtn.setOnAction(e -> {
+                    if (noteId != null) {
+                        flushPendingAutosave();
+                        noteService.removeTag(noteId, tag);
+                    } else {
+                        draftTags.remove(tag);
+                        rebuildTagChips(draftTags, null, false);
+                    }
+                });
+                chip.getChildren().add(removeBtn);
+            }
 
-            chip.getChildren().addAll(lbl, removeBtn);
             tagsContainer.getChildren().add(chip);
         }
     }
 
-    private ContextMenu buildCardContextMenu(NoteView note) {
-        ContextMenu menu = new ContextMenu();
-        menu.getStyleClass().add("note-card-menu");
+    private void populateCardContextMenu(ContextMenu menu, NoteView note) {
+        menu.getItems().clear();
 
         if (note.trashed()) {
             MenuItem restoreItem = new MenuItem("Geri Yükle");
@@ -457,7 +495,7 @@ public class NotesController {
                 noteService.restore(note.id());
             });
             menu.getItems().add(restoreItem);
-            return menu;
+            return;
         }
 
         MenuItem pinItem = new MenuItem(note.pinned() ? "Sabitlemeyi Kaldır" : "Sabitle");
@@ -469,6 +507,17 @@ public class NotesController {
                 noteService.pin(note.id());
             }
         });
+
+        Menu colorMenu = new Menu("Renk");
+        for (ColorOption option : NOTE_COLOR_OPTIONS) {
+            boolean isCurrent = option.code().equalsIgnoreCase(note.colorName());
+            MenuItem colorItem = new MenuItem((isCurrent ? "✓ " : "   ") + option.label());
+            colorItem.setOnAction(e -> {
+                flushPendingAutosave();
+                noteService.setColor(note.id(), option.code());
+            });
+            colorMenu.getItems().add(colorItem);
+        }
 
         MenuItem archiveItem = new MenuItem(note.archived() ? "Arşivden Çıkar" : "Arşivle");
         archiveItem.setOnAction(e -> {
@@ -486,8 +535,7 @@ public class NotesController {
             noteService.moveToTrash(note.id());
         });
 
-        menu.getItems().addAll(pinItem, archiveItem, trashItem);
-        return menu;
+        menu.getItems().addAll(pinItem, colorMenu, archiveItem, new SeparatorMenuItem(), trashItem);
     }
 
     private NoteView findNoteInList(UUID id) {
@@ -498,63 +546,82 @@ public class NotesController {
     }
 
     private void setupListCellFactory() {
-        notesListView.setCellFactory(listView -> new ListCell<>() {
-            @Override
-            protected void updateItem(NoteView note, boolean empty) {
-                super.updateItem(note, empty);
-                if (empty || note == null) {
-                    setGraphic(null);
-                    setText(null);
-                    return;
+        notesListView.setCellFactory(listView -> new NoteCardListCell(listView));
+    }
+
+    private record ColorOption(String code, String label) {
+    }
+
+    /**
+     * Hücre düğümlerini ve bağlam menüsünü tek sefer oluşturup yeniden kullanan,
+     * property binding / listener sızıntısı oluşturmayan ListCell implementasyonu.
+     */
+    private final class NoteCardListCell extends ListCell<NoteView> {
+
+        private final VBox card = new VBox(4);
+        private final Label titleLbl = new Label();
+        private final Label pinBadge = new Label("SABİT");
+        private final Button moreBtn = new Button("⋮");
+        private final Label previewLbl = new Label();
+        private final Label tagsLbl = new Label();
+        private final ContextMenu cardMenu = new ContextMenu();
+        private final PauseTransition menuHideTimer = new PauseTransition(Duration.millis(220));
+        private final AtomicBoolean menuHoverHooked = new AtomicBoolean(false);
+
+        private String appliedColorClass = null;
+
+        private NoteCardListCell(ListView<NoteView> listView) {
+            card.getStyleClass().add("note-card");
+            card.prefWidthProperty().bind(listView.widthProperty().subtract(16));
+            card.maxWidthProperty().bind(listView.widthProperty().subtract(16));
+
+            titleLbl.getStyleClass().add("note-card-title");
+            titleLbl.setMinWidth(0);
+            titleLbl.setMaxWidth(Double.MAX_VALUE);
+            titleLbl.setTextOverrun(OverrunStyle.ELLIPSIS);
+            HBox.setHgrow(titleLbl, Priority.ALWAYS);
+
+            pinBadge.getStyleClass().add("note-pin-badge");
+            pinBadge.setMinWidth(Region.USE_PREF_SIZE);
+
+            moreBtn.getStyleClass().add("note-card-more-btn");
+            moreBtn.setMinWidth(Region.USE_PREF_SIZE);
+            moreBtn.setVisible(false);
+
+            HBox topRow = new HBox(6, titleLbl, pinBadge, moreBtn);
+            topRow.setAlignment(Pos.CENTER_LEFT);
+
+            previewLbl.getStyleClass().add("note-card-preview");
+            previewLbl.setMinWidth(0);
+            previewLbl.setMaxWidth(Double.MAX_VALUE);
+            previewLbl.setTextOverrun(OverrunStyle.ELLIPSIS);
+
+            tagsLbl.getStyleClass().add("note-card-meta");
+            tagsLbl.setMinWidth(0);
+            tagsLbl.setMaxWidth(Double.MAX_VALUE);
+            tagsLbl.setTextOverrun(OverrunStyle.ELLIPSIS);
+
+            card.getChildren().addAll(topRow, previewLbl, tagsLbl);
+            cardMenu.getStyleClass().add("note-card-menu");
+
+            menuHideTimer.setOnFinished(e -> {
+                boolean overMenu = cardMenu.getScene() != null
+                        && cardMenu.getScene().getRoot() != null
+                        && cardMenu.getScene().getRoot().isHover();
+                if (!moreBtn.isHover() && !overMenu) {
+                    cardMenu.hide();
                 }
+            });
 
-                VBox card = new VBox(4);
-                card.getStyleClass().addAll("note-card", "note-card-" + note.colorName().toLowerCase(Locale.ROOT));
-                card.prefWidthProperty().bind(listView.widthProperty().subtract(16));
-                card.maxWidthProperty().bind(listView.widthProperty().subtract(16));
-
-                HBox topRow = new HBox(6);
-                topRow.setAlignment(Pos.CENTER_LEFT);
-                String displayTitle = note.title().isBlank() ? "Başlıksız Not" : note.title();
-                Label titleLbl = new Label(displayTitle);
-                titleLbl.getStyleClass().add("note-card-title");
-                titleLbl.setMinWidth(0);
-                titleLbl.setMaxWidth(Double.MAX_VALUE);
-                titleLbl.setTextOverrun(OverrunStyle.ELLIPSIS);
-                HBox.setHgrow(titleLbl, Priority.ALWAYS);
-                topRow.getChildren().add(titleLbl);
-
-                if (note.pinned()) {
-                    Label pinBadge = new Label("SABİT");
-                    pinBadge.getStyleClass().add("note-pin-badge");
-                    pinBadge.setMinWidth(Region.USE_PREF_SIZE);
-                    topRow.getChildren().add(pinBadge);
-                }
-
-                Button moreBtn = new Button("⋮");
-                moreBtn.getStyleClass().add("note-card-more-btn");
-                moreBtn.setMinWidth(Region.USE_PREF_SIZE);
-                moreBtn.setVisible(false);
-
-                ContextMenu cardMenu = buildCardContextMenu(note);
-                PauseTransition menuHideTimer = new PauseTransition(Duration.millis(220));
-                menuHideTimer.setOnFinished(e -> {
-                    boolean overMenu = cardMenu.getScene() != null
-                            && cardMenu.getScene().getRoot() != null
-                            && cardMenu.getScene().getRoot().isHover();
-                    if (!moreBtn.isHover() && !overMenu) {
-                        cardMenu.hide();
-                    }
-                });
-
-                cardMenu.setOnShown(e -> {
-                    if (cardMenu.getScene() != null) {
-                        cardMenu.getScene().setFill(Color.TRANSPARENT);
-                        var menuRoot = cardMenu.getScene().getRoot();
-                        if (menuRoot != null) {
-                            if (!menuRoot.getStyleClass().contains("popup-transparent-root")) {
-                                menuRoot.getStyleClass().add("popup-transparent-root");
-                            }
+            cardMenu.setOnShown(e -> {
+                if (cardMenu.getScene() != null) {
+                    cardMenu.getScene().setFill(Color.TRANSPARENT);
+                    var menuRoot = cardMenu.getScene().getRoot();
+                    if (menuRoot != null) {
+                        if (!menuRoot.getStyleClass().contains("popup-transparent-root")) {
+                            menuRoot.getStyleClass().add("popup-transparent-root");
+                        }
+                        if (menuHoverHooked.compareAndSet(false, true)) {
                             menuRoot.hoverProperty().addListener((obs, wasOver, isOver) -> {
                                 if (isOver) {
                                     menuHideTimer.stop();
@@ -564,71 +631,92 @@ public class NotesController {
                             });
                         }
                     }
-                });
+                }
+            });
 
-                cardMenu.setOnHidden(e -> {
-                    menuHideTimer.stop();
-                    if (!card.isHover()) {
-                        moreBtn.setVisible(false);
-                    }
-                });
+            cardMenu.setOnHidden(e -> {
+                menuHideTimer.stop();
+                if (!card.isHover()) {
+                    moreBtn.setVisible(false);
+                }
+            });
 
-                moreBtn.hoverProperty().addListener((obs, wasOver, isOver) -> {
-                    if (isOver) {
-                        menuHideTimer.stop();
-                        if (!cardMenu.isShowing()) {
-                            cardMenu.show(moreBtn, Side.BOTTOM, 0, 0);
-                        }
-                    } else {
-                        boolean overMenu = cardMenu.getScene() != null
-                                && cardMenu.getScene().getRoot() != null
-                                && cardMenu.getScene().getRoot().isHover();
-                        if (!overMenu) {
-                            menuHideTimer.playFromStart();
-                        }
-                    }
-                });
-                moreBtn.setOnAction(e -> {
-                    e.consume();
+            moreBtn.hoverProperty().addListener((obs, wasOver, isOver) -> {
+                if (isOver) {
                     menuHideTimer.stop();
-                    if (cardMenu.isShowing()) {
-                        cardMenu.hide();
-                    } else {
+                    if (!cardMenu.isShowing() && getItem() != null) {
+                        populateCardContextMenu(cardMenu, getItem());
                         cardMenu.show(moreBtn, Side.BOTTOM, 0, 0);
                     }
-                });
-
-                card.hoverProperty().addListener((obs, wasHovered, isHovered) -> {
-                    moreBtn.setVisible(isHovered || cardMenu.isShowing());
-                });
-
-                topRow.getChildren().add(moreBtn);
-
-                String singleLinePreview = note.content().replace("\n", " ").trim();
-                Label previewLbl = new Label(singleLinePreview.isEmpty() ? "(Boş içerik)" : singleLinePreview);
-                previewLbl.getStyleClass().add("note-card-preview");
-                previewLbl.setMinWidth(0);
-                previewLbl.setMaxWidth(Double.MAX_VALUE);
-                previewLbl.setTextOverrun(OverrunStyle.ELLIPSIS);
-
-                card.getChildren().addAll(topRow, previewLbl);
-
-                if (!note.tags().isEmpty()) {
-                    String tagsText = note.tags().stream()
-                            .limit(4)
-                            .map(t -> "#" + t)
-                            .collect(Collectors.joining(" "));
-                    Label tagsLbl = new Label(tagsText);
-                    tagsLbl.getStyleClass().add("note-card-meta");
-                    tagsLbl.setMinWidth(0);
-                    tagsLbl.setMaxWidth(Double.MAX_VALUE);
-                    tagsLbl.setTextOverrun(OverrunStyle.ELLIPSIS);
-                    card.getChildren().add(tagsLbl);
+                } else {
+                    boolean overMenu = cardMenu.getScene() != null
+                            && cardMenu.getScene().getRoot() != null
+                            && cardMenu.getScene().getRoot().isHover();
+                    if (!overMenu) {
+                        menuHideTimer.playFromStart();
+                    }
                 }
+            });
 
+            moreBtn.setOnAction(e -> {
+                e.consume();
+                menuHideTimer.stop();
+                if (cardMenu.isShowing()) {
+                    cardMenu.hide();
+                } else if (getItem() != null) {
+                    populateCardContextMenu(cardMenu, getItem());
+                    cardMenu.show(moreBtn, Side.BOTTOM, 0, 0);
+                }
+            });
+
+            card.hoverProperty().addListener((obs, wasHovered, isHovered) ->
+                    moreBtn.setVisible(isHovered || cardMenu.isShowing())
+            );
+        }
+
+        @Override
+        protected void updateItem(NoteView note, boolean empty) {
+            super.updateItem(note, empty);
+            if (empty || note == null) {
+                cardMenu.hide();
+                menuHideTimer.stop();
+                setGraphic(null);
                 setText(null);
-                setGraphic(card);
+                return;
             }
-        });
+
+            String nextColorClass = "note-card-" + note.colorName().toLowerCase(Locale.ROOT);
+            if (!nextColorClass.equals(appliedColorClass)) {
+                if (appliedColorClass != null) {
+                    card.getStyleClass().remove(appliedColorClass);
+                }
+                card.getStyleClass().add(nextColorClass);
+                appliedColorClass = nextColorClass;
+            }
+
+            titleLbl.setText(note.title().isBlank() ? "Başlıksız Not" : note.title());
+            pinBadge.setVisible(note.pinned());
+            pinBadge.setManaged(note.pinned());
+
+            String singleLinePreview = note.content().replace("\n", " ").trim();
+            previewLbl.setText(singleLinePreview.isEmpty() ? "(Boş içerik)" : singleLinePreview);
+
+            if (note.tags().isEmpty()) {
+                tagsLbl.setVisible(false);
+                tagsLbl.setManaged(false);
+            } else {
+                String tagsText = note.tags().stream()
+                        .limit(4)
+                        .map(t -> "#" + t)
+                        .collect(Collectors.joining(" "));
+                tagsLbl.setText(tagsText);
+                tagsLbl.setVisible(true);
+                tagsLbl.setManaged(true);
+            }
+
+            moreBtn.setVisible(card.isHover() || cardMenu.isShowing());
+            setText(null);
+            setGraphic(card);
+        }
     }
 }

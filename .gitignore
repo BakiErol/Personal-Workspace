@@ -4,8 +4,9 @@ build/
 **/build/
 !gradle/wrapper/gradle-wrapper.jar
 
-# IntelliJ IDEA
+# IntelliJ IDEA & VS Code
 .idea/
+.vscode/
 *.iml
 *.iws
 *.ipr

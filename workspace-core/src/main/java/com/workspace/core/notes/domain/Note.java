@@ -3,13 +3,11 @@ package com.workspace.core.notes.domain;
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.LinkedHashSet;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 
 public class Note {
 
-    private static final Locale TR_LOCALE = Locale.of("tr", "TR");
     public static final String SECRET_TAG = "gizli";
 
     private final NoteId id;
@@ -24,30 +22,30 @@ public class Note {
     private LocalDateTime deletedAt;
 
     public Note(
-        NoteId id,
-        String title,
-        String content,
-        boolean pinned,
-        boolean archived,
-        NoteColor color,
-        LocalDateTime createdAt,
-        LocalDateTime updatedAt,
-        LocalDateTime deletedAt
+            NoteId id,
+            String title,
+            String content,
+            boolean pinned,
+            boolean archived,
+            NoteColor color,
+            LocalDateTime createdAt,
+            LocalDateTime updatedAt,
+            LocalDateTime deletedAt
     ) {
         this(id, title, content, Set.of(), pinned, archived, color, createdAt, updatedAt, deletedAt);
     }
 
     public Note(
-        NoteId id,
-        String title,
-        String content,
-        Set<String> explicitTags,
-        boolean pinned,
-        boolean archived,
-        NoteColor color,
-        LocalDateTime createdAt,
-        LocalDateTime updatedAt,
-        LocalDateTime deletedAt
+            NoteId id,
+            String title,
+            String content,
+            Set<String> explicitTags,
+            boolean pinned,
+            boolean archived,
+            NoteColor color,
+            LocalDateTime createdAt,
+            LocalDateTime updatedAt,
+            LocalDateTime deletedAt
     ) {
         this.id = Objects.requireNonNull(id, "NoteId null olamaz.");
         this.title = normalizeTitle(title);
@@ -55,8 +53,8 @@ public class Note {
         this.explicitTags = new LinkedHashSet<>();
         if (explicitTags != null) {
             for (String tag : explicitTags) {
-                String normalized = normalizeTag(tag);
-                if (!normalized.isEmpty()) {
+                String normalized = TagExtractor.normalizeValidTag(tag);
+                if (!normalized.isEmpty() && !TagExtractor.containsTag(this.explicitTags, normalized)) {
                     this.explicitTags.add(normalized);
                 }
             }
@@ -73,19 +71,25 @@ public class Note {
         return createNew(title, content, Set.of(), color, now);
     }
 
-    public static Note createNew(String title, String content, Set<String> explicitTags, NoteColor color, LocalDateTime now) {
+    public static Note createNew(
+            String title,
+            String content,
+            Set<String> explicitTags,
+            NoteColor color,
+            LocalDateTime now
+    ) {
         Objects.requireNonNull(now, "Oluşturulma zamanı null olamaz.");
         return new Note(
-            NoteId.generate(),
-            title,
-            content,
-            explicitTags,
-            false,
-            false,
-            color,
-            now,
-            now,
-            null
+                NoteId.generate(),
+                title,
+                content,
+                explicitTags,
+                false,
+                false,
+                color,
+                now,
+                now,
+                null
         );
     }
 
@@ -96,20 +100,33 @@ public class Note {
         this.updatedAt = now;
     }
 
-    public void addTag(String rawTag, LocalDateTime now) {
+    public boolean addTag(String rawTag, LocalDateTime now) {
         Objects.requireNonNull(now, "Güncellenme zamanı null olamaz.");
-        String normalized = normalizeTag(rawTag);
-        if (!normalized.isEmpty() && explicitTags.add(normalized)) {
+        String normalized = TagExtractor.normalizeValidTag(rawTag);
+        if (!normalized.isEmpty() && !TagExtractor.containsTag(explicitTags, normalized)) {
+            explicitTags.add(normalized);
             this.updatedAt = now;
+            return true;
         }
+        return false;
     }
 
-    public void removeTag(String rawTag, LocalDateTime now) {
+    public boolean removeTag(String rawTag, LocalDateTime now) {
         Objects.requireNonNull(now, "Güncellenme zamanı null olamaz.");
-        String normalized = normalizeTag(rawTag);
-        if (!normalized.isEmpty() && explicitTags.remove(normalized)) {
-            this.updatedAt = now;
+        if (rawTag == null || rawTag.isBlank()) {
+            return false;
         }
+        boolean removedExplicit = explicitTags.removeIf(existing -> TagExtractor.matches(existing, rawTag));
+        String strippedContent = TagExtractor.stripInlineTag(this.content, rawTag);
+        boolean removedInline = !strippedContent.equals(this.content);
+        if (removedInline) {
+            this.content = strippedContent;
+        }
+        if (removedExplicit || removedInline) {
+            this.updatedAt = now;
+            return true;
+        }
+        return false;
     }
 
     public void pin(LocalDateTime now) {
@@ -160,7 +177,11 @@ public class Note {
 
     public Set<String> tags() {
         Set<String> combined = new LinkedHashSet<>(explicitTags);
-        combined.addAll(TagExtractor.extract(content));
+        for (String inlineTag : TagExtractor.extract(content)) {
+            if (!TagExtractor.containsTag(combined, inlineTag)) {
+                combined.add(inlineTag);
+            }
+        }
         return Collections.unmodifiableSet(combined);
     }
 
@@ -217,16 +238,5 @@ public class Note {
             return null;
         }
         return rawTitle.trim();
-    }
-
-    private static String normalizeTag(String rawTag) {
-        if (rawTag == null) {
-            return "";
-        }
-        String trimmed = rawTag.trim();
-        while (trimmed.startsWith("#")) {
-            trimmed = trimmed.substring(1);
-        }
-        return trimmed.toLowerCase(TR_LOCALE);
     }
 }

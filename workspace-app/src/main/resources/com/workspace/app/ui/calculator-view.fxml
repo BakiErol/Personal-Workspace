@@ -48,7 +48,7 @@
             <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
                     onAction="#onClearClick" styleClass="calc-btn, btn-utility" text="C" />
             <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
-                    onAction="#onAllClearClick" styleClass="calc-btn, btn-sage" text="AC"
+                    onAction="#onAllClearClick" styleClass="calc-btn, btn-emerald" text="AC"
                     GridPane.columnIndex="1" />
             <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
                     onAction="#onPercentClick" styleClass="calc-btn, btn-utility" text="\%"

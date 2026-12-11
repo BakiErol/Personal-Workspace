@@ -14,8 +14,11 @@ import java.util.Objects;
 
 public class CalculatorSession {
 
+    private static final Locale TR_LOCALE = Locale.of("tr", "TR");
+
     private final CalculatorService calculatorService;
     private final DecimalFormat displayFormatter;
+    private final char decimalSeparator;
 
     private StringBuilder rawInput = new StringBuilder("0");
     private BigDecimal firstOperand = null;
@@ -27,16 +30,19 @@ public class CalculatorSession {
     private boolean error = false;
 
     public CalculatorSession(CalculatorService calculatorService) {
-        this(calculatorService, Locale.of("tr", "TR"));
+        this(calculatorService, TR_LOCALE);
     }
 
     public CalculatorSession(CalculatorService calculatorService, Locale locale) {
         this.calculatorService = Objects.requireNonNull(calculatorService, "CalculatorService null olamaz.");
         Objects.requireNonNull(locale, "Locale null olamaz.");
 
-        DecimalFormatSymbols symbols = new DecimalFormatSymbols(locale);
-        symbols.setGroupingSeparator('.');
-        symbols.setDecimalSeparator(',');
+        DecimalFormatSymbols symbols = DecimalFormatSymbols.getInstance(locale);
+        if (TR_LOCALE.equals(locale)) {
+            symbols.setGroupingSeparator('.');
+            symbols.setDecimalSeparator(',');
+        }
+        this.decimalSeparator = symbols.getDecimalSeparator();
         this.displayFormatter = new DecimalFormat("#,##0.##########", symbols);
     }
 
@@ -45,10 +51,8 @@ public class CalculatorSession {
             return new CalculatorDisplayState("Hata", expressionText, BigDecimal.ZERO, true);
         }
         String raw = rawInput.toString();
-        boolean endsWithDecimal = raw.endsWith(".");
         BigDecimal value = parseRawInput();
-        String formatted = formatNumber(value);
-        String display = endsWithDecimal ? formatted + "," : formatted;
+        String display = formatCurrentRaw(raw, value);
         return new CalculatorDisplayState(display, expressionText, value, false);
     }
 
@@ -249,8 +253,26 @@ public class CalculatorSession {
         return displayFormatter.format(clean);
     }
 
+    private String formatCurrentRaw(String raw, BigDecimal value) {
+        int dotIndex = raw.indexOf('.');
+        if (!startNewInput && dotIndex >= 0) {
+            String intPartRaw = raw.substring(0, dotIndex);
+            String fracPartRaw = raw.substring(dotIndex + 1);
+            boolean negativeZero = intPartRaw.startsWith("-") && new BigDecimal(intPartRaw).compareTo(BigDecimal.ZERO) == 0;
+            String formattedInt = negativeZero
+                    ? "-0"
+                    : formatNumber(new BigDecimal(intPartRaw.isEmpty() ? "0" : intPartRaw));
+            return formattedInt + decimalSeparator + fracPartRaw;
+        }
+        return formatNumber(value);
+    }
+
     private String toCoreOperator(String uiOperator) {
-        return "X".equalsIgnoreCase(uiOperator) ? "*" : uiOperator;
+        return switch (uiOperator) {
+            case "X", "x", "×" -> "*";
+            case "÷" -> "/";
+            default -> uiOperator;
+        };
     }
 
     private BigDecimal parseRawInput() {

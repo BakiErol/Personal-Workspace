@@ -3,12 +3,13 @@ package com.workspace.app.ui;
 import com.workspace.app.adapter.DemoNotes;
 import com.workspace.app.adapter.InMemoryCalculationRepository;
 import com.workspace.app.adapter.JsonNoteRepository;
+import com.workspace.core.calculator.event.CalculationHistoryClearedEvent;
 import com.workspace.core.calculator.event.CalculationPerformedEvent;
 import com.workspace.core.calculator.port.CalculationHistoryRepository;
 import com.workspace.core.calculator.service.CalculatorService;
 import com.workspace.core.calculator.service.CalculatorSession;
 import com.workspace.core.common.event.EventBus;
-import com.workspace.core.notes.dto.NoteView;
+import com.workspace.core.common.event.Subscription;
 import com.workspace.core.notes.event.NoteCreatedEvent;
 import com.workspace.core.notes.event.NoteDeletedEvent;
 import com.workspace.core.notes.event.NoteUpdatedEvent;
@@ -26,6 +27,7 @@ import javafx.scene.control.ComboBoxBase;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ToggleGroup;
 import javafx.scene.effect.GaussianBlur;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.MouseEvent;
@@ -42,9 +44,15 @@ import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.List;
 
 public class WorkspaceDesktopApp extends Application {
+
+    private final List<Subscription> subscriptions = new ArrayList<>();
+    private NotesController notesController;
+    private CalculatorController calculatorController;
+    private boolean disposed = false;
 
     @Override
     public void start(Stage primaryStage) throws IOException {
@@ -83,7 +91,7 @@ public class WorkspaceDesktopApp extends Application {
             }
         });
         Parent notesView = notesLoader.load();
-        NotesController notesController = notesLoader.getController();
+        notesController = notesLoader.getController();
 
         FXMLLoader calculatorLoader = new FXMLLoader(getClass().getResource("/com/workspace/app/ui/calculator-view.fxml"));
         calculatorLoader.setControllerFactory(type -> {
@@ -102,7 +110,7 @@ public class WorkspaceDesktopApp extends Application {
             }
         });
         Parent calculatorView = calculatorLoader.load();
-        CalculatorController calculatorController = calculatorLoader.getController();
+        calculatorController = calculatorLoader.getController();
 
         // ===== SOL KENAR ÇUBUĞU (Koyu Cam Panel) =====
         Label brandTitle = new Label("Personal Workspace");
@@ -113,13 +121,15 @@ public class WorkspaceDesktopApp extends Application {
         Label sectionLabel = new Label("ÇALIŞMA ALANI");
         sectionLabel.getStyleClass().add("sidebar-section-label");
 
+        ToggleGroup navGroup = new ToggleGroup();
+
         Label notesNavBadge = new Label("0");
         notesNavBadge.getStyleClass().add("sidebar-badge");
-        ToggleButton notesTabButton = createSidebarNavButton("Notlar", notesNavBadge, true);
+        ToggleButton notesTabButton = createSidebarNavButton("Notlar", notesNavBadge, navGroup, true);
 
         Label calcNavBadge = new Label("0");
         calcNavBadge.getStyleClass().add("sidebar-badge");
-        ToggleButton calculatorTabButton = createSidebarNavButton("Hesap Makinesi", calcNavBadge, false);
+        ToggleButton calculatorTabButton = createSidebarNavButton("Hesap Makinesi", calcNavBadge, navGroup, false);
 
         VBox sidebar = new VBox(brandBox, sectionLabel, notesTabButton, calculatorTabButton);
         sidebar.setPrefWidth(238);
@@ -165,17 +175,16 @@ public class WorkspaceDesktopApp extends Application {
         };
         refreshMetrics.run();
 
-        eventBus.subscribe(NoteCreatedEvent.class, e -> Platform.runLater(refreshMetrics));
-        eventBus.subscribe(NoteUpdatedEvent.class, e -> Platform.runLater(refreshMetrics));
-        eventBus.subscribe(NoteDeletedEvent.class, e -> Platform.runLater(refreshMetrics));
-        eventBus.subscribe(CalculationPerformedEvent.class, e -> Platform.runLater(refreshMetrics));
+        subscriptions.add(eventBus.subscribe(NoteCreatedEvent.class, e -> Platform.runLater(refreshMetrics)));
+        subscriptions.add(eventBus.subscribe(NoteUpdatedEvent.class, e -> Platform.runLater(refreshMetrics)));
+        subscriptions.add(eventBus.subscribe(NoteDeletedEvent.class, e -> Platform.runLater(refreshMetrics)));
+        subscriptions.add(eventBus.subscribe(CalculationPerformedEvent.class, e -> Platform.runLater(refreshMetrics)));
+        subscriptions.add(eventBus.subscribe(CalculationHistoryClearedEvent.class, e -> Platform.runLater(refreshMetrics)));
 
         // ===== SEKME VE AKSİYON BAĞLANTILARI =====
         notesTabButton.setOnAction(event -> {
             notesTabButton.setSelected(true);
-            calculatorTabButton.setSelected(false);
-            notesTabButton.getStyleClass().add("active-tab");
-            calculatorTabButton.getStyleClass().remove("active-tab");
+            setActiveTabStyle(notesTabButton, calculatorTabButton);
             workspaceTitle.setText("Notlar");
             workspaceSubtitle.setText("Günlük düşünceler, etiketli notlar ve hızlı fikirler");
             workspaceContentCard.getChildren().setAll(notesView);
@@ -183,10 +192,9 @@ public class WorkspaceDesktopApp extends Application {
         });
 
         calculatorTabButton.setOnAction(event -> {
+            notesController.flushPendingAutosave();
             calculatorTabButton.setSelected(true);
-            notesTabButton.setSelected(false);
-            calculatorTabButton.getStyleClass().add("active-tab");
-            notesTabButton.getStyleClass().remove("active-tab");
+            setActiveTabStyle(calculatorTabButton, notesTabButton);
             workspaceTitle.setText("Hesap Makinesi");
             workspaceSubtitle.setText("Hassas hesaplamalar ve tek tıkla nota aktarım");
             workspaceContentCard.getChildren().setAll(calculatorView);
@@ -241,6 +249,7 @@ public class WorkspaceDesktopApp extends Application {
             }
         });
 
+        primaryStage.setOnCloseRequest(event -> shutdownResources());
         primaryStage.setTitle("Personal Workspace — Frost Slate");
         primaryStage.setScene(scene);
         primaryStage.setMinWidth(960);
@@ -248,7 +257,38 @@ public class WorkspaceDesktopApp extends Application {
         primaryStage.show();
     }
 
-    private ToggleButton createSidebarNavButton(String title, Label badge, boolean active) {
+    @Override
+    public void stop() {
+        shutdownResources();
+    }
+
+    private void shutdownResources() {
+        if (disposed) {
+            return;
+        }
+        disposed = true;
+        if (notesController != null) {
+            notesController.dispose();
+        }
+        if (calculatorController != null) {
+            calculatorController.dispose();
+        }
+        for (Subscription subscription : subscriptions) {
+            subscription.cancel();
+        }
+        subscriptions.clear();
+    }
+
+    private void setActiveTabStyle(ToggleButton active, ToggleButton... inactive) {
+        if (!active.getStyleClass().contains("active-tab")) {
+            active.getStyleClass().add("active-tab");
+        }
+        for (ToggleButton button : inactive) {
+            button.getStyleClass().remove("active-tab");
+        }
+    }
+
+    private ToggleButton createSidebarNavButton(String title, Label badge, ToggleGroup group, boolean active) {
         Label textLabel = new Label(title);
         textLabel.getStyleClass().add("sidebar-nav-text");
         Region spacer = new Region();
@@ -258,6 +298,7 @@ public class WorkspaceDesktopApp extends Application {
         content.setAlignment(Pos.CENTER_LEFT);
 
         ToggleButton btn = new ToggleButton();
+        btn.setToggleGroup(group);
         btn.setGraphic(content);
         btn.setMaxWidth(Double.MAX_VALUE);
         btn.setSelected(active);

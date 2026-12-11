@@ -2,6 +2,7 @@ package com.workspace.app.layout;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
@@ -60,10 +61,10 @@ public record WidgetDefinition(
     }
 
     public static Optional<WidgetDefinition> findById(String id) {
-        if (id == null) {
+        if (id == null || id.isBlank()) {
             return Optional.empty();
         }
-        return Optional.ofNullable(REGISTRY.get(id.toUpperCase()));
+        return Optional.ofNullable(REGISTRY.get(id.trim().toUpperCase(Locale.ROOT)));
     }
 
     public static Map<String, WidgetDefinition> all() {

@@ -4,6 +4,7 @@ import com.workspace.core.common.event.EventBus;
 import com.workspace.core.notes.domain.Note;
 import com.workspace.core.notes.domain.NoteColor;
 import com.workspace.core.notes.domain.NoteId;
+import com.workspace.core.notes.domain.TagExtractor;
 import com.workspace.core.notes.dto.CreateNoteRequest;
 import com.workspace.core.notes.dto.NoteView;
 import com.workspace.core.notes.dto.UpdateNoteRequest;
@@ -19,6 +20,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 public class NoteService {
@@ -56,6 +58,11 @@ public class NoteService {
         return view;
     }
 
+    public Optional<NoteView> findById(UUID id) {
+        Objects.requireNonNull(id, "Not kimliği (id) null olamaz.");
+        return noteRepository.findById(new NoteId(id)).map(this::toView);
+    }
+
     public NoteView updateNote(UUID id, UpdateNoteRequest request) {
         Objects.requireNonNull(request, "UpdateNoteRequest null olamaz.");
 
@@ -83,23 +90,25 @@ public class NoteService {
     public NoteView addTag(UUID id, String tag) {
         Note note = findExistingNote(id);
         LocalDateTime now = LocalDateTime.now(clock);
-        note.addTag(tag, now);
-
-        noteRepository.save(note);
-        NoteView view = toView(note);
-        eventBus.publish(new NoteUpdatedEvent(view, now));
-        return view;
+        if (note.addTag(tag, now)) {
+            noteRepository.save(note);
+            NoteView view = toView(note);
+            eventBus.publish(new NoteUpdatedEvent(view, now));
+            return view;
+        }
+        return toView(note);
     }
 
     public NoteView removeTag(UUID id, String tag) {
         Note note = findExistingNote(id);
         LocalDateTime now = LocalDateTime.now(clock);
-        note.removeTag(tag, now);
-
-        noteRepository.save(note);
-        NoteView view = toView(note);
-        eventBus.publish(new NoteUpdatedEvent(view, now));
-        return view;
+        if (note.removeTag(tag, now)) {
+            noteRepository.save(note);
+            NoteView view = toView(note);
+            eventBus.publish(new NoteUpdatedEvent(view, now));
+            return view;
+        }
+        return toView(note);
     }
 
     public NoteView pin(UUID id) {
@@ -197,14 +206,14 @@ public class NoteService {
     }
 
     public int emptyTrash() {
+        LocalDateTime now = LocalDateTime.now(clock);
         List<Note> trashedNotes = noteRepository.findAll().stream()
                 .filter(Note::isTrashed)
                 .toList();
 
         for (Note note : trashedNotes) {
             noteRepository.deleteById(note.id());
-            // Hemen üstteki purgeExpired() metodundaki NoteDeletedEvent imzasıyla aynı olmalı:
-            eventBus.publish(new NoteDeletedEvent(note.id().value(), LocalDateTime.now(clock)));
+            eventBus.publish(new NoteDeletedEvent(note.id().value(), now));
         }
         return trashedNotes.size();
     }
@@ -239,24 +248,22 @@ public class NoteService {
         }
 
         String normalizedQuery = query.trim().toLowerCase(TR_LOCALE);
-        String normalizedTagQuery = normalizedQuery.startsWith("#")
-                ? normalizedQuery.substring(1)
-                : normalizedQuery;
+        String foldedTagQuery = TagExtractor.foldTurkishI(normalizedQuery);
 
         return noteRepository.findAll().stream()
                 .filter(note -> !note.isTrashed())
-                .filter(note -> matchesQuery(note, normalizedQuery, normalizedTagQuery))
+                .filter(note -> matchesQuery(note, normalizedQuery, foldedTagQuery))
                 .sorted(ACTIVE_NOTE_ORDER)
                 .map(this::toView)
                 .toList();
     }
 
-    private boolean matchesQuery(Note note, String query, String tagQuery) {
+    private boolean matchesQuery(Note note, String query, String foldedTagQuery) {
         boolean titleMatch = note.title() != null
                 && note.title().toLowerCase(TR_LOCALE).contains(query);
         boolean contentMatch = note.content().toLowerCase(TR_LOCALE).contains(query);
-        boolean tagMatch = !tagQuery.isEmpty()
-                && note.tags().stream().anyMatch(tag -> tag.contains(tagQuery));
+        boolean tagMatch = !foldedTagQuery.isEmpty()
+                && note.tags().stream().anyMatch(tag -> TagExtractor.foldTurkishI(tag).contains(foldedTagQuery));
 
         return titleMatch || contentMatch || tagMatch;
     }
@@ -283,7 +290,8 @@ public class NoteService {
                 note.color().hexCode(),
                 note.createdAt(),
                 note.updatedAt(),
-                note.isTrashed()
+                note.isTrashed(),
+                note.isSecret()
         );
     }
 }

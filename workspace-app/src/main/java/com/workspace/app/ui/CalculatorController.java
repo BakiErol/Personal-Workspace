@@ -2,10 +2,12 @@ package com.workspace.app.ui;
 
 import com.workspace.core.calculator.dto.CalculationResult;
 import com.workspace.core.calculator.dto.CalculatorDisplayState;
+import com.workspace.core.calculator.event.CalculationHistoryClearedEvent;
 import com.workspace.core.calculator.event.CalculationPerformedEvent;
 import com.workspace.core.calculator.service.CalculatorService;
 import com.workspace.core.calculator.service.CalculatorSession;
 import com.workspace.core.common.event.EventBus;
+import com.workspace.core.common.event.Subscription;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -21,6 +23,7 @@ import javafx.scene.layout.VBox;
 
 import java.math.BigDecimal;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -29,20 +32,18 @@ public class CalculatorController {
 
     private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss");
     private static final String ERROR_EXPRESSION_CLASS = "display-expression-error";
+    private static final int MAX_VISIBLE_HISTORY = 200;
 
     private final CalculatorService calculatorService;
     private final CalculatorSession session;
     private final EventBus eventBus;
     private final Consumer<String> onSendToNote;
+    private final List<Subscription> subscriptions = new ArrayList<>();
 
     @FXML private Label expressionLabel;
     @FXML private Label displayLabel;
     @FXML private VBox historyOverlay;
     @FXML private ListView<String> historyListView;
-
-    public CalculatorController(CalculatorService calculatorService, CalculatorSession session, EventBus eventBus) {
-        this(calculatorService, session, eventBus, text -> {});
-    }
 
     public CalculatorController(
             CalculatorService calculatorService,
@@ -61,14 +62,23 @@ public class CalculatorController {
         render(session.currentState());
         setHistoryVisible(false);
 
-        List<CalculationResult> pastCalculations = calculatorService.getRecentHistory(50);
+        List<CalculationResult> pastCalculations = calculatorService.getRecentHistory(MAX_VISIBLE_HISTORY);
         for (CalculationResult item : pastCalculations) {
             historyListView.getItems().add(formatHistoryRow(item));
         }
 
-        eventBus.subscribe(CalculationPerformedEvent.class, event ->
-                Platform.runLater(() -> historyListView.getItems().add(0, formatHistoryRow(event.result())))
-        );
+        subscriptions.add(eventBus.subscribe(CalculationPerformedEvent.class, event ->
+                Platform.runLater(() -> {
+                    historyListView.getItems().add(0, formatHistoryRow(event.result()));
+                    if (historyListView.getItems().size() > MAX_VISIBLE_HISTORY) {
+                        historyListView.getItems().remove(MAX_VISIBLE_HISTORY, historyListView.getItems().size());
+                    }
+                })
+        ));
+
+        subscriptions.add(eventBus.subscribe(CalculationHistoryClearedEvent.class, event ->
+                Platform.runLater(() -> historyListView.getItems().clear())
+        ));
 
         historyListView.setOnMouseClicked(event -> {
             String selected = historyListView.getSelectionModel().getSelectedItem();
@@ -79,6 +89,13 @@ public class CalculatorController {
                 setHistoryVisible(false);
             }
         });
+    }
+
+    public void dispose() {
+        for (Subscription subscription : subscriptions) {
+            subscription.cancel();
+        }
+        subscriptions.clear();
     }
 
     public void handleKeyPressed(KeyEvent event) {
@@ -142,10 +159,6 @@ public class CalculatorController {
             render(session.pressDigit(text));
             event.consume();
         }
-    }
-
-    public void sendResultToNoteFromShell() {
-        onSendToNoteClick();
     }
 
     @FXML
@@ -277,8 +290,55 @@ public class CalculatorController {
         return dateTime + "  |  " + formattedExpr + " = " + session.formatNumber(item.result());
     }
 
-    private BigDecimal parseFormattedText(String text) {
-        String cleaned = text.replace(".", "").replace(',', '.');
-        return new BigDecimal(cleaned);
+    /**
+     * Hem Türkçe (1.250,50 / 12,5 / 1.250) hem İngilizce (1,250.50 / 12.50 / 0.125)
+     * sayı biçimlerini kayıpsız ayrıştırır.
+     */
+    static BigDecimal parseFormattedText(String rawText) {
+        String text = rawText == null ? "" : rawText.trim().replace(" ", "");
+        if (text.isEmpty()) {
+            throw new NumberFormatException("Boş sayı metni");
+        }
+
+        int lastDot = text.lastIndexOf('.');
+        int lastComma = text.lastIndexOf(',');
+        String normalized;
+
+        if (lastDot >= 0 && lastComma >= 0) {
+            if (lastComma > lastDot) {
+                // Türkçe: 1.250,50
+                normalized = text.replace(".", "").replace(',', '.');
+            } else {
+                // İngilizce: 1,250.50
+                normalized = text.replace(",", "");
+            }
+        } else if (lastComma >= 0) {
+            long commaCount = text.chars().filter(c -> c == ',').count();
+            if (commaCount > 1) {
+                normalized = text.replace(",", "");
+            } else {
+                normalized = text.replace(',', '.');
+            }
+        } else if (lastDot >= 0) {
+            long dotCount = text.chars().filter(c -> c == '.').count();
+            if (dotCount > 1) {
+                normalized = text.replace(".", "");
+            } else {
+                String intPart = text.substring(0, lastDot);
+                String fracPart = text.substring(lastDot + 1);
+                String unsignedInt = intPart.startsWith("-") || intPart.startsWith("+")
+                        ? intPart.substring(1)
+                        : intPart;
+                boolean looksLikeTurkishThousands = !unsignedInt.isEmpty()
+                        && !"0".equals(unsignedInt)
+                        && unsignedInt.length() <= 3
+                        && fracPart.length() == 3;
+                normalized = looksLikeTurkishThousands ? text.replace(".", "") : text;
+            }
+        } else {
+            normalized = text;
+        }
+
+        return new BigDecimal(normalized);
     }
 }

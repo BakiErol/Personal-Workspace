@@ -3,9 +3,11 @@ package com.workspace.core.calculator.service;
 import com.workspace.core.calculator.domain.CalculatorEngine;
 import com.workspace.core.calculator.dto.CalculationRequest;
 import com.workspace.core.calculator.dto.CalculationResult;
+import com.workspace.core.calculator.event.CalculationHistoryClearedEvent;
 import com.workspace.core.calculator.event.CalculationPerformedEvent;
 import com.workspace.core.calculator.port.CalculationHistoryRepository;
 import com.workspace.core.common.event.EventBus;
+
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -83,6 +85,7 @@ public class CalculatorService {
 
     public void clearHistory() {
         repository.clear();
+        eventBus.publish(new CalculationHistoryClearedEvent(LocalDateTime.now(clock)));
     }
 
     private String formatNumber(BigDecimal number) {
