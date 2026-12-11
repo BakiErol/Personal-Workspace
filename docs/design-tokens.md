@@ -37,18 +37,6 @@ Uygulama "Frost Slate & Ocean Glass" temasını kullanır (soğuk arduvaz-okyanu
 | `-accent-coral` | `#E66A4E` | Mercan turuncusu vurgu (silme/uyarı/yüksek öncelik) |
 | `-accent-amber` | `#F0A830` | Sıcak kehribar vurgu (sabitleme rozeti/orta öncelik) |
 
-## Not Kartı Renkleri (`NoteColor`)
-
-Eski tema adları (`BRASS`, `SAGE`, `RUST`, `SLATE`) geriye dönük uyumluluk için `NoteColor.fromString(...)` içinde otomatik eşlenir (`BRASS→AMBER`, `SAGE→EMERALD`, `RUST→CORAL`, `SLATE→SKY`).
-
-| Enum | Token | Hex |
-| :--- | :--- | :--- |
-| `DEFAULT` | `-note-default` | `#64748B` |
-| `SKY` | `-note-sky` | `#5CB8E6` |
-| `EMERALD` | `-note-emerald` | `#34A873` |
-| `CORAL` | `-note-coral` | `#E66A4E` |
-| `AMBER` | `-note-amber` | `#F0A830` |
-
 ## Görsel Kurallar
 1. Ana panellerde `18px–22px`, kartlarda `14px`, butonlarda ve rozetlerde tam yuvarlatılmış hap (`999px`) köşe formu kullanılır.
 2. Tüm cam panellerde yarı saydam alfa dolgular, `1px` yarı saydam kenarlık ve arka plan `GaussianBlur` katmanı birlikte kullanılır.

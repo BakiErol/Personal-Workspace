@@ -16,7 +16,6 @@ public class Note {
     private final Set<String> explicitTags;
     private boolean pinned;
     private boolean archived;
-    private NoteColor color;
     private final LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private LocalDateTime deletedAt;
@@ -27,12 +26,11 @@ public class Note {
             String content,
             boolean pinned,
             boolean archived,
-            NoteColor color,
             LocalDateTime createdAt,
             LocalDateTime updatedAt,
             LocalDateTime deletedAt
     ) {
-        this(id, title, content, Set.of(), pinned, archived, color, createdAt, updatedAt, deletedAt);
+        this(id, title, content, Set.of(), pinned, archived, createdAt, updatedAt, deletedAt);
     }
 
     public Note(
@@ -42,7 +40,6 @@ public class Note {
             Set<String> explicitTags,
             boolean pinned,
             boolean archived,
-            NoteColor color,
             LocalDateTime createdAt,
             LocalDateTime updatedAt,
             LocalDateTime deletedAt
@@ -61,21 +58,19 @@ public class Note {
         }
         this.pinned = pinned;
         this.archived = archived;
-        this.color = color == null ? NoteColor.DEFAULT : color;
         this.createdAt = Objects.requireNonNull(createdAt, "createdAt null olamaz.");
         this.updatedAt = Objects.requireNonNull(updatedAt, "updatedAt null olamaz.");
         this.deletedAt = deletedAt;
     }
 
-    public static Note createNew(String title, String content, NoteColor color, LocalDateTime now) {
-        return createNew(title, content, Set.of(), color, now);
+    public static Note createNew(String title, String content, LocalDateTime now) {
+        return createNew(title, content, Set.of(), now);
     }
 
     public static Note createNew(
             String title,
             String content,
             Set<String> explicitTags,
-            NoteColor color,
             LocalDateTime now
     ) {
         Objects.requireNonNull(now, "Oluşturulma zamanı null olamaz.");
@@ -86,7 +81,6 @@ public class Note {
                 explicitTags,
                 false,
                 false,
-                color,
                 now,
                 now,
                 null
@@ -155,13 +149,6 @@ public class Note {
         this.updatedAt = now;
     }
 
-    public void changeColor(NoteColor newColor, LocalDateTime now) {
-        Objects.requireNonNull(newColor, "Renk null olamaz.");
-        Objects.requireNonNull(now, "Güncellenme zamanı null olamaz.");
-        this.color = newColor;
-        this.updatedAt = now;
-    }
-
     public void moveToTrash(LocalDateTime now) {
         Objects.requireNonNull(now, "Silinme zamanı null olamaz.");
         this.deletedAt = now;
@@ -215,10 +202,6 @@ public class Note {
 
     public boolean isArchived() {
         return archived;
-    }
-
-    public NoteColor color() {
-        return color;
     }
 
     public LocalDateTime createdAt() {

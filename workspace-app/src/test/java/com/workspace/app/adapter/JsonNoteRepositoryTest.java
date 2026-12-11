@@ -1,16 +1,17 @@
 package com.workspace.app.adapter;
 
 import com.workspace.core.notes.domain.Note;
-import com.workspace.core.notes.domain.NoteColor;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -26,16 +27,15 @@ class JsonNoteRepositoryTest {
         JsonNoteRepository writerRepo = new JsonNoteRepository(storageFile);
 
         LocalDateTime createdAt = LocalDateTime.of(2026, 11, 20, 10, 30);
-        Note activePinned = Note.createNew("Mimari Not", "Detaylar #java #hexagonal", NoteColor.SKY, createdAt);
+        Note activePinned = Note.createNew("Mimari Not", "Detaylar #java #hexagonal", createdAt);
         activePinned.pin(createdAt.plusMinutes(5));
 
-        Note trashedUntitled = Note.createNew(null, "Silinecek taslak", NoteColor.CORAL, createdAt.plusHours(1));
+        Note trashedUntitled = Note.createNew(null, "Silinecek taslak", createdAt.plusHours(1));
         trashedUntitled.moveToTrash(createdAt.plusHours(2));
 
         writerRepo.save(activePinned);
         writerRepo.save(trashedUntitled);
 
-        // Yeni bir repository örneği diski sıfırdan okumalı
         JsonNoteRepository readerRepo = new JsonNoteRepository(storageFile);
         assertEquals(2, readerRepo.findAll().size());
 
@@ -45,7 +45,6 @@ class JsonNoteRepositoryTest {
         assertEquals("Detaylar #java #hexagonal", reloadedPinned.get().content());
         assertTrue(reloadedPinned.get().isPinned());
         assertFalse(reloadedPinned.get().isArchived());
-        assertEquals(NoteColor.SKY, reloadedPinned.get().color());
         assertEquals(createdAt, reloadedPinned.get().createdAt());
         assertEquals(createdAt.plusMinutes(5), reloadedPinned.get().updatedAt());
         assertNull(reloadedPinned.get().deletedAt());
@@ -63,8 +62,8 @@ class JsonNoteRepositoryTest {
         JsonNoteRepository repo = new JsonNoteRepository(storageFile);
 
         LocalDateTime now = LocalDateTime.of(2026, 11, 20, 11, 0);
-        Note first = Note.createNew("Birinci", "İçerik 1", NoteColor.DEFAULT, now);
-        Note second = Note.createNew("İkinci", "İçerik 2", NoteColor.EMERALD, now);
+        Note first = Note.createNew("Birinci", "İçerik 1", now);
+        Note second = Note.createNew("İkinci", "İçerik 2", now);
 
         repo.save(first);
         repo.save(second);
@@ -106,7 +105,7 @@ class JsonNoteRepositoryTest {
         Path storageFile = tempDir.resolve("notes.json");
         JsonNoteRepository repo = new JsonNoteRepository(storageFile);
 
-        repo.save(Note.createNew("Atomik Test", "İçerik", NoteColor.AMBER, LocalDateTime.now()));
+        repo.save(Note.createNew("Atomik Test", "İçerik", LocalDateTime.of(2026, 11, 20, 12, 0)));
 
         try (Stream<Path> files = Files.list(tempDir)) {
             List<String> fileNames = files.map(p -> p.getFileName().toString()).toList();
@@ -116,30 +115,30 @@ class JsonNoteRepositoryTest {
 
     private static final String VALID_RECORD = """
             {"id":"%s","title":"%s","content":"içerik","pinned":false,"archived":false,
-             "color":"%s","createdAt":"2026-11-20T10:00:00","updatedAt":"2026-11-20T10:00:00",
+             "createdAt":"2026-11-20T10:00:00","updatedAt":"2026-11-20T10:00:00",
              "deletedAt":null%s}""";
 
     @Test
-    void shouldIgnoreUnknownJsonPropertiesInsteadOfTreatingFileAsCorrupted() throws IOException {
+    void shouldIgnoreLegacyColorAndUnknownJsonPropertiesWithoutCorruption() throws IOException {
         Path storageFile = tempDir.resolve("notes.json");
-        String id = java.util.UUID.randomUUID().toString();
-        Files.writeString(storageFile, "[" + VALID_RECORD.formatted(id, "Gelecek sürüm", "BRASS",
-                ",\"checklist\":[{\"text\":\"x\",\"done\":true}]") + "]");
+        String id = UUID.randomUUID().toString();
+        Files.writeString(storageFile, "[" + VALID_RECORD.formatted(id, "Gelecek sürüm",
+                ",\"color\":\"BRASS\",\"checklist\":[{\"text\":\"x\",\"done\":true}]") + "]");
 
         JsonNoteRepository repo = new JsonNoteRepository(storageFile);
 
         assertEquals(1, repo.findAll().size());
-        assertEquals(NoteColor.AMBER, repo.findAll().get(0).color());
+        assertEquals("Gelecek sürüm", repo.findAll().get(0).title());
         assertFalse(Files.exists(tempDir.resolve("notes.json.bak")));
     }
 
     @Test
     void shouldSkipOnlyBrokenRecordAndKeepValidNotes() throws IOException {
         Path storageFile = tempDir.resolve("notes.json");
-        String goodId = java.util.UUID.randomUUID().toString();
-        String badId = java.util.UUID.randomUUID().toString();
-        Files.writeString(storageFile, "[" + VALID_RECORD.formatted(goodId, "Sağlam", "SAGE", "") + ","
-                + VALID_RECORD.formatted(badId, "Bozuk renk", "PEMBE", "") + "]");
+        String goodId = UUID.randomUUID().toString();
+        String brokenRecord = """
+                {"id":null,"title":"Bozuk kayıt","content":"eksik id","createdAt":null,"updatedAt":null}""";
+        Files.writeString(storageFile, "[" + VALID_RECORD.formatted(goodId, "Sağlam", "") + "," + brokenRecord + "]");
 
         JsonNoteRepository repo = new JsonNoteRepository(storageFile);
 
@@ -170,22 +169,20 @@ class JsonNoteRepositoryTest {
     void shouldEncryptSecretNotesOnDiskAndPreserveCiphertextWhenLocked() throws IOException {
         Path notesFile = tempDir.resolve("notes.json");
         Path secFile = tempDir.resolve("security.json");
-        java.time.Clock clock = java.time.Clock.systemDefaultZone();
+        Clock clock = Clock.systemDefaultZone();
 
         NoteSecretManager vault = new NoteSecretManager(secFile, clock);
         vault.setPassword("kasa-parola-123");
 
         JsonNoteRepository writerRepo = new JsonNoteRepository(notesFile, clock, vault);
         LocalDateTime now = LocalDateTime.of(2026, 12, 11, 16, 0);
-        Note secretNote = Note.createNew("Kasa", "Çok gizli banka şifresi #gizli", NoteColor.AMBER, now);
+        Note secretNote = Note.createNew("Kasa", "Çok gizli banka şifresi #gizli", now);
         writerRepo.save(secretNote);
 
-        // Diskte düz metin bulunmamalı
         String diskJson = Files.readString(notesFile);
         assertFalse(diskJson.contains("banka şifresi"), "Gizli not içeriği diskte şifreli saklanmalı");
         assertTrue(diskJson.contains("\"encrypted\" : true"));
 
-        // Kilitliyken yeniden yüklenince içerik boş/maskeli dönmeli, meta değişiklikte şifreli metin korunmalı
         NoteSecretManager lockedVault = new NoteSecretManager(secFile, clock);
         JsonNoteRepository lockedRepo = new JsonNoteRepository(notesFile, clock, lockedVault);
         Note loadedLocked = lockedRepo.findById(secretNote.id()).orElseThrow();
@@ -195,7 +192,6 @@ class JsonNoteRepositoryTest {
         loadedLocked.pin(now.plusMinutes(2));
         lockedRepo.save(loadedLocked);
 
-        // Parola açılıp senkronize edilince orijinal içerik geri gelmeli
         assertTrue(lockedVault.unlockWithPassword("kasa-parola-123"));
         lockedRepo.syncSecrets();
         Note unlocked = lockedRepo.findById(secretNote.id()).orElseThrow();

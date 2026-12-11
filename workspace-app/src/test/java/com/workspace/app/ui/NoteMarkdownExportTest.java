@@ -22,8 +22,6 @@ class NoteMarkdownExportTest {
                 new LinkedHashSet<>(List.of("plan", "java")),
                 false,
                 false,
-                "SKY",
-                "#5CB8E6",
                 now,
                 now,
                 false,

@@ -54,13 +54,6 @@
 
     -accent-amber: #F0A830;
 
-    /* Not Kartı Renk Tokenları (NoteColor enum ile birebir uyumlu) */
-    -note-default: #64748B;
-    -note-sky: #5CB8E6;
-    -note-emerald: #34A873;
-    -note-coral: #E66A4E;
-    -note-amber: #F0A830;
-
     -font-family-body: "Segoe UI", "Inter", sans-serif;
     -fx-background-color: -bg-canvas-gradient;
     -fx-font-family: -font-family-body;
@@ -448,8 +441,8 @@
 
 .note-card {
     -fx-background-color: -glass-card;
-    -fx-border-color: -border-glass-light;
-    -fx-border-width: 1 1 1 4;
+    -fx-border-color: -border-subtle;
+    -fx-border-width: 1;
     -fx-border-radius: 14;
     -fx-background-radius: 14;
     -fx-padding: 10 12 10 12;
@@ -459,12 +452,6 @@
 .note-card:hover {
     -fx-background-color: -glass-card-hover;
 }
-
-.note-card-default { -fx-border-color: -border-subtle -border-subtle -border-subtle -note-default; }
-.note-card-sky     { -fx-border-color: -border-subtle -border-subtle -border-subtle -note-sky; }
-.note-card-emerald { -fx-border-color: -border-subtle -border-subtle -border-subtle -note-emerald; }
-.note-card-coral   { -fx-border-color: -border-subtle -border-subtle -border-subtle -note-coral; }
-.note-card-amber   { -fx-border-color: -border-subtle -border-subtle -border-subtle -note-amber; }
 
 .note-card-title {
     -fx-text-fill: -text-primary;

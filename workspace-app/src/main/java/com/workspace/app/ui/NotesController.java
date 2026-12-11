@@ -22,7 +22,6 @@ import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
-import javafx.scene.control.Menu;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.OverrunStyle;
 import javafx.scene.control.PasswordField;
@@ -52,7 +51,6 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -69,14 +67,6 @@ public class NotesController {
     private static final Duration AUTOSAVE_RETRY_DELAY = Duration.seconds(3);
     private static final java.time.Duration SECRET_INACTIVITY_TIMEOUT = java.time.Duration.ofMinutes(5);
     private static final Pattern SOLO_TAG_LINE = Pattern.compile("^#([\\p{L}][\\p{L}\\p{N}_-]*)\\s*$");
-
-    private static final List<ColorOption> NOTE_COLOR_OPTIONS = List.of(
-            new ColorOption("DEFAULT", "Varsayılan"),
-            new ColorOption("SKY", "Gökyüzü"),
-            new ColorOption("EMERALD", "Zümrüt"),
-            new ColorOption("CORAL", "Mercan"),
-            new ColorOption("AMBER", "Kehribar")
-    );
 
     private final NoteService noteService;
     private final EventBus eventBus;
@@ -554,7 +544,7 @@ public class NotesController {
                     return;
                 }
                 NoteView created = noteService.createNote(
-                        new CreateNoteRequest(title, content, "DEFAULT", new LinkedHashSet<>(draftTags))
+                        new CreateNoteRequest(title, content, new LinkedHashSet<>(draftTags))
                 );
                 selectedNoteId = created.id();
                 selectedNoteTrashed = created.trashed();
@@ -832,17 +822,6 @@ public class NotesController {
             }
         });
 
-        Menu colorMenu = new Menu("Renk");
-        for (ColorOption option : NOTE_COLOR_OPTIONS) {
-            boolean isCurrent = option.code().equalsIgnoreCase(note.colorName());
-            MenuItem colorItem = new MenuItem((isCurrent ? "✓ " : "   ") + option.label());
-            colorItem.setOnAction(e -> {
-                flushPendingAutosave();
-                noteService.setColor(note.id(), option.code());
-            });
-            colorMenu.getItems().add(colorItem);
-        }
-
         MenuItem exportItem = new MenuItem("Dışa Aktar (.md)");
         exportItem.setOnAction(e -> {
             flushPendingAutosave();
@@ -865,7 +844,7 @@ public class NotesController {
             noteService.moveToTrash(note.id());
         });
 
-        menu.getItems().addAll(pinItem, colorMenu, exportItem, archiveItem, new SeparatorMenuItem(), trashItem);
+        menu.getItems().addAll(pinItem, exportItem, archiveItem, new SeparatorMenuItem(), trashItem);
     }
 
     private NoteView findNoteInList(UUID id) {
@@ -879,9 +858,6 @@ public class NotesController {
         notesListView.setCellFactory(listView -> new NoteCardListCell(listView));
     }
 
-    private record ColorOption(String code, String label) {
-    }
-
     private final class NoteCardListCell extends ListCell<NoteView> {
 
         private final VBox card = new VBox(4);
@@ -893,8 +869,6 @@ public class NotesController {
         private final ContextMenu cardMenu = new ContextMenu();
         private final PauseTransition menuHideTimer = new PauseTransition(Duration.millis(220));
         private final AtomicBoolean menuHoverHooked = new AtomicBoolean(false);
-
-        private String appliedColorClass = null;
 
         private NoteCardListCell(ListView<NoteView> listView) {
             card.getStyleClass().add("note-card");
@@ -1009,15 +983,6 @@ public class NotesController {
                 setGraphic(null);
                 setText(null);
                 return;
-            }
-
-            String nextColorClass = "note-card-" + note.colorName().toLowerCase(Locale.ROOT);
-            if (!nextColorClass.equals(appliedColorClass)) {
-                if (appliedColorClass != null) {
-                    card.getStyleClass().remove(appliedColorClass);
-                }
-                card.getStyleClass().add(nextColorClass);
-                appliedColorClass = nextColorClass;
             }
 
             String baseTitle = note.title().isBlank() ? "Başlıksız Not" : note.title();

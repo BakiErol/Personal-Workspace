@@ -50,8 +50,7 @@ Yeni kural veya modül eklerken ilgili ArchUnit testini de güncelle.
 - **Kabuk Düzeni (`WorkspaceModule`):**
   - **Sol Kenar Çubuğu:** Koyu cam panel (`-glass-dark`) üzerinde `Genel Bakış` (`Ctrl+1`), `Notlar` (`Ctrl+2`), `Görevler` (`Ctrl+3`), `Hesap Makinesi` (`Ctrl+4`) sekmeleri ve canlı sayaç rozetleri.
   - **Toast Bildirimleri & Pencere Durumu:** Sağ altta hafif obsidyen toast bildirimi; pencere boyutu/konumu ve son aktif sekme `window-state.json` içinde saklanır.
-  - **Not Kartı Aksiyonları:** `⋮` bağlam menüsü (Sabitle, Renk alt menüsü, Dışa Aktar `.md`, Arşivle, Çöpe Taşı, Geri Yükle), editörde Markdown Önizleme (`Ctrl+P`) ve `#gizli` kasa kilit ekranı.
-- **Token Senkronizasyonu:** `NoteColor` enum'u ile CSS `-note-*` token'ları birebir aynı kalmalı.
+  - **Not Kartı Aksiyonları:** `⋮` bağlam menüsü (Sabitle, Dışa Aktar `.md`, Arşivle, Çöpe Taşı, Geri Yükle), editörde Markdown Önizleme (`Ctrl+P`) ve `#gizli` kasa kilit ekranı.
 
 ## Notlar ve Gizli Kasa
 

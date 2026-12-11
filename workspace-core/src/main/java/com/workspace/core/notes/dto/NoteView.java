@@ -15,8 +15,6 @@ public record NoteView(
         Set<String> tags,
         boolean pinned,
         boolean archived,
-        String colorName,
-        String colorHex,
         LocalDateTime createdAt,
         LocalDateTime updatedAt,
         boolean trashed,
@@ -39,8 +37,6 @@ public record NoteView(
             }
             tags = Collections.unmodifiableSet(ordered);
         }
-        Objects.requireNonNull(colorName, "colorName null olamaz.");
-        Objects.requireNonNull(colorHex, "colorHex null olamaz.");
         Objects.requireNonNull(createdAt, "createdAt null olamaz.");
         Objects.requireNonNull(updatedAt, "updatedAt null olamaz.");
     }
@@ -52,8 +48,6 @@ public record NoteView(
             Set<String> tags,
             boolean pinned,
             boolean archived,
-            String colorName,
-            String colorHex,
             LocalDateTime createdAt,
             LocalDateTime updatedAt,
             boolean trashed
@@ -65,8 +59,6 @@ public record NoteView(
                 tags,
                 pinned,
                 archived,
-                colorName,
-                colorHex,
                 createdAt,
                 updatedAt,
                 trashed,

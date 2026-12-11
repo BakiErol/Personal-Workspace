@@ -2,7 +2,6 @@ package com.workspace.core.notes;
 
 import com.workspace.core.common.event.EventBus;
 import com.workspace.core.notes.domain.Note;
-import com.workspace.core.notes.domain.NoteColor;
 import com.workspace.core.notes.domain.NoteId;
 import com.workspace.core.notes.dto.CreateNoteRequest;
 import com.workspace.core.notes.dto.NoteView;
@@ -191,19 +190,9 @@ class NoteServiceTest {
     @Test
     void shouldPreserveTagInsertionOrderInNoteView() {
         Set<String> ordered = new LinkedHashSet<>(List.of("birinci", "ikinci", "ucuncu"));
-        NoteView created = noteService.createNote(new CreateNoteRequest("Sıra", "Metin #dorduncu", "SKY", ordered));
+        NoteView created = noteService.createNote(new CreateNoteRequest("Sıra", "Metin #dorduncu", ordered));
 
         assertEquals(List.of("birinci", "ikinci", "ucuncu", "dorduncu"), new ArrayList<>(created.tags()));
-    }
-
-    @Test
-    void shouldMapLegacyAtelierNoirColorNamesBackwardsCompatibly() {
-        assertEquals(NoteColor.AMBER, NoteColor.fromString("BRASS"));
-        assertEquals(NoteColor.EMERALD, NoteColor.fromString("SAGE"));
-        assertEquals(NoteColor.CORAL, NoteColor.fromString("RUST"));
-        assertEquals(NoteColor.SKY, NoteColor.fromString("SLATE"));
-        assertEquals(NoteColor.DEFAULT, NoteColor.fromString(null));
-        assertThrows(IllegalArgumentException.class, () -> NoteColor.fromString("PEMBE"));
     }
 
     @Test
@@ -213,7 +202,7 @@ class NoteServiceTest {
         assertEquals(created.id(), createdEvents.get(0).note().id());
 
         noteService.updateNote(created.id(), new UpdateNoteRequest("Olay Testi", "İkinci içerik"));
-        noteService.setColor(created.id(), "SKY");
+        noteService.pin(created.id());
         noteService.moveToTrash(created.id());
         assertEquals(3, updatedEvents.size());
 
@@ -233,7 +222,6 @@ class NoteServiceTest {
         assertThrows(NoteNotFoundException.class, () -> noteService.archive(randomId));
         assertThrows(NoteNotFoundException.class, () -> noteService.moveToTrash(randomId));
         assertThrows(NoteNotFoundException.class, () -> noteService.restore(randomId));
-        assertThrows(NoteNotFoundException.class, () -> noteService.setColor(randomId, "EMERALD"));
     }
 
     @Test

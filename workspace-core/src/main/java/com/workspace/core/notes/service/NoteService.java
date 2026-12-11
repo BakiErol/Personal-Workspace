@@ -2,7 +2,6 @@ package com.workspace.core.notes.service;
 
 import com.workspace.core.common.event.EventBus;
 import com.workspace.core.notes.domain.Note;
-import com.workspace.core.notes.domain.NoteColor;
 import com.workspace.core.notes.domain.NoteId;
 import com.workspace.core.notes.domain.TagExtractor;
 import com.workspace.core.notes.dto.CreateNoteRequest;
@@ -49,8 +48,7 @@ public class NoteService {
         Objects.requireNonNull(request, "CreateNoteRequest null olamaz.");
 
         LocalDateTime now = LocalDateTime.now(clock);
-        NoteColor color = parseColor(request.colorName());
-        Note note = Note.createNew(request.title(), request.content(), request.tags(), color, now);
+        Note note = Note.createNew(request.title(), request.content(), request.tags(), now);
 
         noteRepository.save(note);
         NoteView view = toView(note);
@@ -148,17 +146,6 @@ public class NoteService {
         Note note = findExistingNote(id);
         LocalDateTime now = LocalDateTime.now(clock);
         note.unarchive(now);
-
-        noteRepository.save(note);
-        NoteView view = toView(note);
-        eventBus.publish(new NoteUpdatedEvent(view, now));
-        return view;
-    }
-
-    public NoteView setColor(UUID id, String colorName) {
-        Note note = findExistingNote(id);
-        LocalDateTime now = LocalDateTime.now(clock);
-        note.changeColor(parseColor(colorName), now);
 
         noteRepository.save(note);
         NoteView view = toView(note);
@@ -274,10 +261,6 @@ public class NoteService {
                 .orElseThrow(() -> new NoteNotFoundException(id));
     }
 
-    private NoteColor parseColor(String colorName) {
-        return NoteColor.fromString(colorName);
-    }
-
     private NoteView toView(Note note) {
         return new NoteView(
                 note.id().value(),
@@ -286,8 +269,6 @@ public class NoteService {
                 note.tags(),
                 note.isPinned(),
                 note.isArchived(),
-                note.color().name(),
-                note.color().hexCode(),
                 note.createdAt(),
                 note.updatedAt(),
                 note.isTrashed(),

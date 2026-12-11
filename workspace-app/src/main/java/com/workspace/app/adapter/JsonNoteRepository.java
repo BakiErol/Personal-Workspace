@@ -4,7 +4,6 @@ import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.workspace.core.notes.domain.Note;
-import com.workspace.core.notes.domain.NoteColor;
 import com.workspace.core.notes.domain.NoteId;
 import com.workspace.core.notes.port.NoteRepository;
 import com.workspace.core.notes.port.NoteSecretVault;
@@ -91,7 +90,6 @@ public class JsonNoteRepository implements NoteRepository {
                                     note.explicitTags(),
                                     note.isPinned(),
                                     note.isArchived(),
-                                    note.color(),
                                     note.createdAt(),
                                     note.updatedAt(),
                                     note.deletedAt()
@@ -193,7 +191,6 @@ public class JsonNoteRepository implements NoteRepository {
         if (record.id() == null || record.createdAt() == null || record.updatedAt() == null) {
             throw new IllegalArgumentException("Zorunlu not alanları eksik (id, createdAt veya updatedAt null).");
         }
-        NoteColor parsedColor = NoteColor.fromString(record.color());
         Set<String> loadedTags = new LinkedHashSet<>();
         if (record.tags() != null) {
             for (String tag : record.tags()) {
@@ -232,7 +229,6 @@ public class JsonNoteRepository implements NoteRepository {
                 loadedTags,
                 record.pinned(),
                 record.archived(),
-                parsedColor,
                 record.createdAt(),
                 record.updatedAt(),
                 record.deletedAt()
@@ -254,7 +250,7 @@ public class JsonNoteRepository implements NoteRepository {
         if (note.isSecret()) {
             String preservedCiphertext = lockedCiphertexts.get(note.id());
             if (preservedCiphertext != null) {
-                // Kilitliyken meta veri (ör. renk/sabitleme) değişirse şifreli içerik asla bozulmamalı
+                // Kilitliyken meta veri (ör. sabitleme/arşiv) değişirse şifreli içerik asla bozulmamalı
                 contentToStore = preservedCiphertext;
                 isEncrypted = true;
                 tagsToStore.add(Note.SECRET_TAG);
@@ -276,7 +272,6 @@ public class JsonNoteRepository implements NoteRepository {
                 List.copyOf(tagsToStore),
                 note.isPinned(),
                 note.isArchived(),
-                note.color().name(),
                 note.createdAt(),
                 note.updatedAt(),
                 note.deletedAt(),
@@ -292,7 +287,6 @@ public class JsonNoteRepository implements NoteRepository {
             List<String> tags,
             boolean pinned,
             boolean archived,
-            String color,
             LocalDateTime createdAt,
             LocalDateTime updatedAt,
             LocalDateTime deletedAt,
