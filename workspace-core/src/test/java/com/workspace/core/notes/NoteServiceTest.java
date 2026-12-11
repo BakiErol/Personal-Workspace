@@ -2,6 +2,7 @@ package com.workspace.core.notes;
 
 import com.workspace.core.common.event.EventBus;
 import com.workspace.core.notes.domain.Note;
+import com.workspace.core.notes.domain.NoteColor;
 import com.workspace.core.notes.domain.NoteId;
 import com.workspace.core.notes.dto.CreateNoteRequest;
 import com.workspace.core.notes.dto.NoteView;
@@ -22,6 +23,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -107,17 +109,14 @@ class NoteServiceTest {
         clock.advance(Duration.ofMinutes(10));
         NoteView third = noteService.createNote(new CreateNoteRequest("Üçüncü", "İçerik 3"));
 
-        // Sabitleme yokken en son güncellenen üstte olmalı
         assertEquals(List.of(third.id(), second.id(), first.id()),
                 noteService.listActive().stream().map(NoteView::id).toList());
 
-        // Birinci notu sabitle -> en üste çıkmalı
         clock.advance(Duration.ofMinutes(5));
         noteService.pin(first.id());
         assertEquals(List.of(first.id(), third.id(), second.id()),
                 noteService.listActive().stream().map(NoteView::id).toList());
 
-        // İkinci notu daha sonra sabitle -> kendi içinde daha yeni olduğu için en üste geçmeli
         clock.advance(Duration.ofMinutes(5));
         noteService.pin(second.id());
         assertEquals(List.of(second.id(), first.id(), third.id()),
@@ -147,12 +146,10 @@ class NoteServiceTest {
         NoteView recentNote = noteService.createNote(new CreateNoteRequest("Yeni Çöp", "Geri yüklenecek"));
         noteService.moveToTrash(recentNote.id());
 
-        // Tam 30. günde henüz süresi dolmamış olmalı (ilk notun silinmesinden itibaren 30 gün)
         clock.advance(Duration.ofDays(25));
         assertEquals(0, noteService.purgeExpired());
         assertEquals(2, noteService.listTrashed().size());
 
-        // 30 günü 1 dakika geçince yalnızca ilk not kalıcı silinmeli
         clock.advance(Duration.ofMinutes(1));
         int purgedCount = noteService.purgeExpired();
 
@@ -160,22 +157,53 @@ class NoteServiceTest {
         assertEquals(1, deletedEvents.size());
         assertEquals(oldNote.id(), deletedEvents.get(0).noteId());
 
-        // İkinci not geri yüklenip aktif listeye dönmeli
         noteService.restore(recentNote.id());
         assertTrue(noteService.listTrashed().isEmpty());
         assertEquals(List.of(recentNote.id()), noteService.listActive().stream().map(NoteView::id).toList());
     }
 
     @Test
-    void shouldSearchWithTurkishCaseInsensitivityAcrossTitleContentAndTags() {
+    void shouldSearchWithTurkishCaseInsensitivityAndTagFolding() {
         NoteView n1 = noteService.createNote(new CreateNoteRequest("Işık Hızı", "Fizik notları"));
         NoteView n2 = noteService.createNote(new CreateNoteRequest("Gezi", "İstanbul boğaz turu"));
         NoteView n3 = noteService.createNote(new CreateNoteRequest("Plan", "Akşam toplantısı #İŞ"));
+        NoteView n4 = noteService.createNote(new CreateNoteRequest("Kasa", "Özel kayıt #GIZLI"));
 
         assertEquals(List.of(n1.id()), noteService.search("ışık").stream().map(NoteView::id).toList());
         assertEquals(List.of(n2.id()), noteService.search("istanbul").stream().map(NoteView::id).toList());
         assertEquals(List.of(n3.id()), noteService.search("AKŞAM").stream().map(NoteView::id).toList());
         assertEquals(List.of(n3.id()), noteService.search("#iş").stream().map(NoteView::id).toList());
+        assertEquals(List.of(n4.id()), noteService.search("#gizli").stream().map(NoteView::id).toList());
+        assertEquals(List.of(n4.id()), noteService.search("#GİZLİ").stream().map(NoteView::id).toList());
+    }
+
+    @Test
+    void shouldMarkAsciiUppercaseGizliTagAsSecretInNoteView() {
+        NoteView asciiSecret = noteService.createNote(new CreateNoteRequest("Kasa 1", "İçerik #GIZLI"));
+        NoteView turkishSecret = noteService.createNote(new CreateNoteRequest("Kasa 2", "İçerik #GİZLİ"));
+        NoteView normal = noteService.createNote(new CreateNoteRequest("Normal", "İçerik #plan"));
+
+        assertTrue(asciiSecret.secret(), "#GIZLI Türkçe ı/i katlamasıyla gizli sayılmalı");
+        assertTrue(turkishSecret.secret(), "#GİZLİ gizli sayılmalı");
+        assertFalse(normal.secret());
+    }
+
+    @Test
+    void shouldPreserveTagInsertionOrderInNoteView() {
+        Set<String> ordered = new LinkedHashSet<>(List.of("birinci", "ikinci", "ucuncu"));
+        NoteView created = noteService.createNote(new CreateNoteRequest("Sıra", "Metin #dorduncu", "SKY", ordered));
+
+        assertEquals(List.of("birinci", "ikinci", "ucuncu", "dorduncu"), new ArrayList<>(created.tags()));
+    }
+
+    @Test
+    void shouldMapLegacyAtelierNoirColorNamesBackwardsCompatibly() {
+        assertEquals(NoteColor.AMBER, NoteColor.fromString("BRASS"));
+        assertEquals(NoteColor.EMERALD, NoteColor.fromString("SAGE"));
+        assertEquals(NoteColor.CORAL, NoteColor.fromString("RUST"));
+        assertEquals(NoteColor.SKY, NoteColor.fromString("SLATE"));
+        assertEquals(NoteColor.DEFAULT, NoteColor.fromString(null));
+        assertThrows(IllegalArgumentException.class, () -> NoteColor.fromString("PEMBE"));
     }
 
     @Test
@@ -206,6 +234,55 @@ class NoteServiceTest {
         assertThrows(NoteNotFoundException.class, () -> noteService.moveToTrash(randomId));
         assertThrows(NoteNotFoundException.class, () -> noteService.restore(randomId));
         assertThrows(NoteNotFoundException.class, () -> noteService.setColor(randomId, "EMERALD"));
+    }
+
+    @Test
+    void shouldAddExplicitTagAndAvoidDuplicateOrInvalidTagEvents() {
+        NoteView note = noteService.createNote(new CreateNoteRequest("Tag Testi", "İçerik"));
+        int eventsBefore = updatedEvents.size();
+
+        noteService.addTag(note.id(), "java");
+        noteService.addTag(note.id(), "JAVA"); // Tekrar — yeni olay üretmemeli
+        noteService.addTag(note.id(), "gecersiz etiket!"); // Geçersiz karakter — yoksayılmalı
+
+        NoteView refreshed = noteService.findById(note.id()).orElseThrow();
+        assertTrue(refreshed.tags().contains("java"));
+        assertEquals(1, refreshed.tags().size());
+        assertEquals(eventsBefore + 1, updatedEvents.size(), "Yalnızca gerçek ekleme NoteUpdatedEvent üretmeli");
+    }
+
+    @Test
+    void shouldRemoveExplicitAndInlineTagsWithTurkishFolding() {
+        NoteView note = noteService.createNote(new CreateNoteRequest("Sil Testi", "Önemli toplantı #GIZLI yarın"));
+        noteService.addTag(note.id(), "kotlin");
+        int eventsBefore = updatedEvents.size();
+
+        noteService.removeTag(note.id(), "kotlin");
+        noteService.removeTag(note.id(), "gizli"); // Satır içi #GIZLI'yı da temizlemeli
+        noteService.removeTag(note.id(), "olmayan"); // Değişiklik yok — olay üretmemeli
+
+        NoteView refreshed = noteService.findById(note.id()).orElseThrow();
+        assertFalse(refreshed.tags().contains("kotlin"));
+        assertFalse(refreshed.secret());
+        assertEquals("Önemli toplantı yarın", refreshed.content());
+        assertEquals(eventsBefore + 2, updatedEvents.size());
+    }
+
+    @Test
+    void shouldEmptyAllTrashedNotesImmediatelyWithoutTouchingActiveNotes() {
+        NoteView activeNote = noteService.createNote(new CreateNoteRequest("Aktif Not", "Korunmalı"));
+        NoteView trash1 = noteService.createNote(new CreateNoteRequest("Çöp 1", "Silinecek 1"));
+        NoteView trash2 = noteService.createNote(new CreateNoteRequest("Çöp 2", "Silinecek 2"));
+
+        noteService.moveToTrash(trash1.id());
+        noteService.moveToTrash(trash2.id());
+
+        int deletedCount = noteService.emptyTrash();
+
+        assertEquals(2, deletedCount);
+        assertTrue(noteService.listTrashed().isEmpty());
+        assertEquals(List.of(activeNote.id()), noteService.listActive().stream().map(NoteView::id).toList());
+        assertEquals(2, deletedEvents.size());
     }
 
     private static final class InMemoryStubNoteRepository implements NoteRepository {
@@ -259,51 +336,5 @@ class NoteServiceTest {
         public Instant instant() {
             return currentInstant;
         }
-    }
-
-    @Test
-    void shouldAddExplicitTagAndFireEvent() {
-        NoteView note = noteService.createNote(new CreateNoteRequest("Tag Testi", "İçerik"));
-        int eventsBefore = updatedEvents.size();
-
-        noteService.addTag(note.id(), "java");
-
-        NoteView refreshed = noteService.listActive().stream()
-                .filter(n -> n.id().equals(note.id()))
-                .findFirst().orElseThrow();
-        assertTrue(refreshed.tags().contains("java"), "Eklenen etiket tag listesinde olmalı");
-        assertEquals(eventsBefore + 1, updatedEvents.size(), "addTag sonrası NoteUpdatedEvent yayınlanmalı");
-    }
-
-    @Test
-    void shouldRemoveExplicitTagAndFireEvent() {
-        NoteView note = noteService.createNote(new CreateNoteRequest("Sil Testi", "İçerik"));
-        noteService.addTag(note.id(), "kotlin");
-        int eventsBefore = updatedEvents.size();
-
-        noteService.removeTag(note.id(), "kotlin");
-
-        NoteView refreshed = noteService.listActive().stream()
-                .filter(n -> n.id().equals(note.id()))
-                .findFirst().orElseThrow();
-        assertFalse(refreshed.tags().contains("kotlin"), "Silinen etiket artık listede olmamalı");
-        assertEquals(eventsBefore + 1, updatedEvents.size(), "removeTag sonrası NoteUpdatedEvent yayınlanmalı");
-    }
-
-    @Test
-    void shouldEmptyAllTrashedNotesImmediatelyWithoutTouchingActiveNotes() {
-        NoteView activeNote = noteService.createNote(new CreateNoteRequest("Aktif Not", "Korunmalı"));
-        NoteView trash1 = noteService.createNote(new CreateNoteRequest("Çöp 1", "Silinecek 1"));
-        NoteView trash2 = noteService.createNote(new CreateNoteRequest("Çöp 2", "Silinecek 2"));
-
-        noteService.moveToTrash(trash1.id());
-        noteService.moveToTrash(trash2.id());
-
-        int deletedCount = noteService.emptyTrash();
-
-        assertEquals(2, deletedCount);
-        assertTrue(noteService.listTrashed().isEmpty());
-        assertEquals(List.of(activeNote.id()), noteService.listActive().stream().map(NoteView::id).toList());
-        assertEquals(2, deletedEvents.size());
     }
 }

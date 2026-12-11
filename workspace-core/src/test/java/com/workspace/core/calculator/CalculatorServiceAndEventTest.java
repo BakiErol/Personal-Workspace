@@ -3,6 +3,7 @@ package com.workspace.core.calculator;
 import com.workspace.core.calculator.domain.CalculatorEngine;
 import com.workspace.core.calculator.dto.CalculationRequest;
 import com.workspace.core.calculator.dto.CalculationResult;
+import com.workspace.core.calculator.event.CalculationHistoryClearedEvent;
 import com.workspace.core.calculator.event.CalculationPerformedEvent;
 import com.workspace.core.calculator.port.CalculationHistoryRepository;
 import com.workspace.core.calculator.service.CalculatorService;
@@ -80,7 +81,10 @@ class CalculatorServiceAndEventTest {
     }
 
     @Test
-    void shouldReturnHistoryInReverseChronologicalOrderAndClearProperly() {
+    void shouldReturnHistoryInReverseChronologicalOrderAndPublishClearedEvent() {
+        AtomicReference<CalculationHistoryClearedEvent> clearedEvent = new AtomicReference<>();
+        eventBus.subscribe(CalculationHistoryClearedEvent.class, clearedEvent::set);
+
         service.calculate(new CalculationRequest(BigDecimal.ONE, "+", BigDecimal.ONE));
         service.calculate(new CalculationRequest(BigDecimal.TEN, "-", BigDecimal.ONE));
 
@@ -91,5 +95,7 @@ class CalculatorServiceAndEventTest {
 
         service.clearHistory();
         assertTrue(service.getRecentHistory(5).isEmpty());
+        assertNotNull(clearedEvent.get());
+        assertEquals(LocalDateTime.ofInstant(FIXED_INSTANT, ZONE), clearedEvent.get().occurredAt());
     }
 }

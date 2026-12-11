@@ -1,11 +1,8 @@
 package com.workspace.app.adapter;
 
 import com.fasterxml.jackson.annotation.JsonAlias;
-import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.workspace.core.notes.domain.Note;
 import com.workspace.core.notes.domain.NoteColor;
 import com.workspace.core.notes.domain.NoteId;
@@ -14,14 +11,15 @@ import com.workspace.core.notes.port.NoteRepository;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
+import java.time.Clock;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
@@ -30,25 +28,28 @@ import java.util.logging.Logger;
 public class JsonNoteRepository implements NoteRepository {
 
     private static final Logger LOGGER = Logger.getLogger(JsonNoteRepository.class.getName());
-    private static final DateTimeFormatter BACKUP_STAMP = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
 
     private final Path filePath;
     private final ObjectMapper objectMapper;
     private final AtomicJsonWriter atomicWriter;
+    private final FileBackupSupport backupSupport;
     private final Map<NoteId, Note> storage = new ConcurrentHashMap<>();
     private final Object fileLock = new Object();
 
     public JsonNoteRepository() {
-        this(defaultStoragePath());
+        this(defaultStoragePath(), Clock.systemDefaultZone());
     }
 
     public JsonNoteRepository(Path filePath) {
+        this(filePath, Clock.systemDefaultZone());
+    }
+
+    public JsonNoteRepository(Path filePath, Clock clock) {
         this.filePath = Objects.requireNonNull(filePath, "Dosya yolu null olamaz.");
-        this.objectMapper = new ObjectMapper()
-                .registerModule(new JavaTimeModule())
-                .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
-                .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
+        Objects.requireNonNull(clock, "Clock null olamaz.");
+        this.objectMapper = JsonMapperFactory.create();
         this.atomicWriter = new AtomicJsonWriter(objectMapper);
+        this.backupSupport = new FileBackupSupport(clock);
         loadFromDisk();
     }
 
@@ -101,11 +102,10 @@ public class JsonNoteRepository implements NoteRepository {
                 }
             } catch (IOException | RuntimeException ex) {
                 storage.clear();
-                backupFile(".bak", ex);
+                backupSupport.backupCorruptedMove(filePath, ex);
                 return;
             }
 
-            // Tek bir bozuk kayıt tüm notları kaybettirmemeli: sağlam kayıtlar yüklenir.
             int skipped = 0;
             for (JsonNode node : root) {
                 try {
@@ -122,8 +122,7 @@ public class JsonNoteRepository implements NoteRepository {
             }
 
             if (skipped > 0) {
-                // Atlanan kayıtlar bir sonraki kayıtta dosyadan düşecek; özgün dosyayı yedekle.
-                backupCopy(".partial-" + LocalDateTime.now().format(BACKUP_STAMP) + ".bak");
+                backupSupport.backupPartialCopy(filePath);
             }
         }
     }
@@ -135,61 +134,31 @@ public class JsonNoteRepository implements NoteRepository {
         atomicWriter.write(records, filePath);
     }
 
-    private void backupFile(String suffix, Exception cause) {
-        Path backupPath = uniqueBackupPath(suffix);
-        try {
-            Files.move(filePath, backupPath, StandardCopyOption.REPLACE_EXISTING);
-            LOGGER.log(Level.WARNING, "Bozuk not dosyası yedeklendi: " + backupPath, cause);
-        } catch (IOException moveEx) {
-            LOGGER.log(Level.SEVERE, "Bozuk not dosyası yedeklenemedi: " + filePath, moveEx);
-        }
-    }
-
-    private void backupCopy(String suffix) {
-        Path backupPath = uniqueBackupPath(suffix);
-        try {
-            Files.copy(filePath, backupPath, StandardCopyOption.REPLACE_EXISTING);
-            LOGGER.log(Level.WARNING, "Kısmen okunan not dosyasının yedeği alındı: " + backupPath);
-        } catch (IOException copyEx) {
-            LOGGER.log(Level.SEVERE, "Not dosyası yedeklenemedi: " + filePath, copyEx);
-        }
-    }
-
-    /** Var olan bir yedeğin üzerine yazmamak için gerekirse zaman damgası ekler. */
-    private Path uniqueBackupPath(String suffix) {
-        Path candidate = filePath.resolveSibling(filePath.getFileName().toString() + suffix);
-        if (Files.notExists(candidate)) {
-            return candidate;
-        }
-        return filePath.resolveSibling(filePath.getFileName().toString() + "."
-                + LocalDateTime.now().format(BACKUP_STAMP) + suffix);
-    }
-
     private record NoteRecord(
-        UUID id,
-        String title,
-        String content,
-        @JsonAlias({"explicitTags", "tags"})
-        List<String> tags,
-        boolean pinned,
-        boolean archived,
-        String color,
-        LocalDateTime createdAt,
-        LocalDateTime updatedAt,
-        LocalDateTime deletedAt
+            UUID id,
+            String title,
+            String content,
+            @JsonAlias({"explicitTags", "tags"})
+            List<String> tags,
+            boolean pinned,
+            boolean archived,
+            String color,
+            LocalDateTime createdAt,
+            LocalDateTime updatedAt,
+            LocalDateTime deletedAt
     ) {
         private static NoteRecord fromDomain(Note note) {
             return new NoteRecord(
-                note.id().value(),
-                note.title(),
-                note.content(),
-                List.copyOf(note.explicitTags()),
-                note.isPinned(),
-                note.isArchived(),
-                note.color().name(),
-                note.createdAt(),
-                note.updatedAt(),
-                note.deletedAt()
+                    note.id().value(),
+                    note.title(),
+                    note.content(),
+                    List.copyOf(note.explicitTags()),
+                    note.isPinned(),
+                    note.isArchived(),
+                    note.color().name(),
+                    note.createdAt(),
+                    note.updatedAt(),
+                    note.deletedAt()
             );
         }
 
@@ -198,21 +167,26 @@ public class JsonNoteRepository implements NoteRepository {
                 throw new IllegalArgumentException("Zorunlu not alanları eksik (id, createdAt veya updatedAt null).");
             }
             NoteColor parsedColor = NoteColor.fromString(color);
-            java.util.Set<String> loadedTags = tags == null
-                ? java.util.Set.of()
-                : java.util.Set.copyOf(tags);
+            Set<String> loadedTags = new LinkedHashSet<>();
+            if (tags != null) {
+                for (String tag : tags) {
+                    if (tag != null && !tag.isBlank()) {
+                        loadedTags.add(tag);
+                    }
+                }
+            }
 
             return new Note(
-                new NoteId(id),
-                title,
-                content,
-                loadedTags,
-                pinned,
-                archived,
-                parsedColor,
-                createdAt,
-                updatedAt,
-                deletedAt
+                    new NoteId(id),
+                    title,
+                    content,
+                    loadedTags,
+                    pinned,
+                    archived,
+                    parsedColor,
+                    createdAt,
+                    updatedAt,
+                    deletedAt
             );
         }
     }

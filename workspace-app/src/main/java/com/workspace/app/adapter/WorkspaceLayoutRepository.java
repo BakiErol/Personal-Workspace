@@ -1,15 +1,11 @@
 package com.workspace.app.adapter;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
 import com.workspace.app.layout.WidgetDefinition;
 
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -21,7 +17,6 @@ import java.util.logging.Logger;
 public class WorkspaceLayoutRepository {
 
     private static final Logger LOGGER = Logger.getLogger(WorkspaceLayoutRepository.class.getName());
-    private static final DateTimeFormatter BACKUP_STAMP = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
 
     public static final String WORKSPACE_1 = "1. Çalışma Alanım";
     public static final String WORKSPACE_2 = "2. Çalışma Alanım";
@@ -29,15 +24,22 @@ public class WorkspaceLayoutRepository {
     private final Path layoutFilePath;
     private final ObjectMapper mapper;
     private final AtomicJsonWriter atomicWriter;
+    private final FileBackupSupport backupSupport;
 
     public WorkspaceLayoutRepository() {
-        this(defaultStoragePath());
+        this(defaultStoragePath(), Clock.systemDefaultZone());
     }
 
     public WorkspaceLayoutRepository(Path layoutFilePath) {
+        this(layoutFilePath, Clock.systemDefaultZone());
+    }
+
+    public WorkspaceLayoutRepository(Path layoutFilePath, Clock clock) {
         this.layoutFilePath = Objects.requireNonNull(layoutFilePath, "layoutFilePath null olamaz.");
-        this.mapper = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
+        Objects.requireNonNull(clock, "Clock null olamaz.");
+        this.mapper = JsonMapperFactory.create();
         this.atomicWriter = new AtomicJsonWriter(mapper);
+        this.backupSupport = new FileBackupSupport(clock);
     }
 
     public static Path defaultStoragePath() {
@@ -53,7 +55,7 @@ public class WorkspaceLayoutRepository {
                 }
             } catch (Exception ex) {
                 LOGGER.log(Level.WARNING, "Yerleşim dosyası okunamadı veya bozuk, yedekleniyor: " + layoutFilePath, ex);
-                backupCorruptedFile(ex);
+                backupSupport.backupCorruptedMove(layoutFilePath, ex);
             }
         }
         LayoutState defaults = defaultState();
@@ -64,26 +66,6 @@ public class WorkspaceLayoutRepository {
     public void save(LayoutState state) {
         Objects.requireNonNull(state, "LayoutState null olamaz.");
         atomicWriter.write(state, layoutFilePath);
-    }
-
-    private void backupCorruptedFile(Exception cause) {
-        try {
-            Path parent = layoutFilePath.getParent();
-            String fileName = layoutFilePath.getFileName().toString();
-            Path primaryBackup = parent != null ? parent.resolve(fileName + ".bak") : Path.of(fileName + ".bak");
-
-            Path backupTarget = primaryBackup;
-            if (Files.exists(primaryBackup)) {
-                String stamp = LocalDateTime.now().format(BACKUP_STAMP);
-                String timestampedName = fileName + ".bak-" + stamp;
-                backupTarget = parent != null ? parent.resolve(timestampedName) : Path.of(timestampedName);
-            }
-
-            Files.move(layoutFilePath, backupTarget, StandardCopyOption.REPLACE_EXISTING);
-            LOGGER.info("Bozuk yerleşim dosyası yedeklendi: " + backupTarget);
-        } catch (IOException backupEx) {
-            LOGGER.log(Level.SEVERE, "Bozuk yerleşim dosyası yedeklenirken hata oluştu", backupEx);
-        }
     }
 
     public static LayoutState defaultState() {

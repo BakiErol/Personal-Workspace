@@ -27,8 +27,8 @@ jobs:
       - name: Gradle kurulumu ve önbellekleme
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Birim ve mimari testleri çalıştır
-        run: ./gradlew test --no-daemon
+      - name: Birim, mimari ve kapsama testlerini çalıştır
+        run: ./gradlew check --no-daemon
 
       - name: Hata durumunda test raporlarını yükle
         if: failure()

@@ -9,11 +9,14 @@ import com.workspace.core.calculator.service.CalculatorSession;
 import com.workspace.core.common.event.EventBus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -61,6 +64,33 @@ class CalculatorSessionTest {
 
         assertEquals("1.250,5", trailingComma.displayText());
         assertEquals(new BigDecimal("1250.5"), trailingComma.currentValue());
+    }
+
+    @Test
+    void shouldPreserveTrailingZerosWhileTypingDecimals() {
+        session.pressDigit("1");
+        assertEquals("1,", session.pressDigit(",").displayText());
+        assertEquals("1,0", session.pressDigit("0").displayText());
+        assertEquals("1,00", session.pressDigit("0").displayText());
+        assertEquals("1,005", session.pressDigit("5").displayText());
+
+        session.clearAll();
+        session.pressDigit("0");
+        assertEquals("0,", session.pressDigit(",").displayText());
+        assertEquals("0,0", session.pressDigit("0").displayText());
+    }
+
+    @Test
+    void shouldRespectCustomLocaleSeparators() {
+        CalculatorSession usSession = new CalculatorSession(service, Locale.US);
+        usSession.pressDigit("1");
+        usSession.pressDigit("2");
+        usSession.pressDigit("5");
+        usSession.pressDigit("0");
+        usSession.pressDigit(".");
+        CalculatorDisplayState state = usSession.pressDigit("5");
+
+        assertEquals("1,250.5", state.displayText());
     }
 
     @Test
@@ -120,8 +150,8 @@ class CalculatorSessionTest {
         assertEquals("7", recovered.displayText());
     }
 
-    @org.junit.jupiter.params.ParameterizedTest
-    @org.junit.jupiter.params.provider.CsvSource({
+    @ParameterizedTest
+    @CsvSource({
             "5, +, *, 2, 10",
             "9, -, /, 3, 3",
             "4, X, -, 1, 3"

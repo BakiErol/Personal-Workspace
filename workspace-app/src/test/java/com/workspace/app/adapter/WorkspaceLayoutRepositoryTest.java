@@ -9,6 +9,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -37,7 +39,7 @@ class WorkspaceLayoutRepositoryTest {
 
         WorkspaceLayoutRepository.LayoutState customState = new WorkspaceLayoutRepository.LayoutState(
                 "Özel Alan",
-                java.util.Map.of("Özel Alan", List.of("OVERVIEW", "ANALYTICS"))
+                Map.of("Özel Alan", List.of("OVERVIEW", "ANALYTICS"))
         );
 
         repo.save(customState);
@@ -58,6 +60,39 @@ class WorkspaceLayoutRepositoryTest {
         assertNotNull(state);
         assertEquals(WorkspaceLayoutRepository.WORKSPACE_1, state.activeWorkspace());
         assertTrue(Files.exists(tempDir.resolve("layouts.json.bak")));
+    }
+
+    @Test
+    void shouldIgnoreUnknownJsonPropertiesForForwardCompatibility() throws IOException {
+        Path layoutFile = tempDir.resolve("layouts.json");
+        Files.writeString(layoutFile, """
+                {
+                  "activeWorkspace": "1. Çalışma Alanım",
+                  "workspaces": {
+                    "1. Çalışma Alanım": ["OVERVIEW", "TASKS"]
+                  },
+                  "futureGridVersion": 2
+                }
+                """);
+
+        WorkspaceLayoutRepository repo = new WorkspaceLayoutRepository(layoutFile);
+        WorkspaceLayoutRepository.LayoutState state = repo.load();
+
+        assertEquals(List.of("OVERVIEW", "TASKS"), state.workspaces().get("1. Çalışma Alanım"));
+        assertFalse(Files.exists(tempDir.resolve("layouts.json.bak")));
+    }
+
+    @Test
+    void shouldFindWidgetsCorrectlyUnderTurkishDefaultLocale() {
+        Locale previous = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.of("tr", "TR"));
+            assertEquals(WidgetDefinition.QUICK_NOTES, WidgetDefinition.findById("quick_notes").orElseThrow());
+            assertEquals(WidgetDefinition.AI, WidgetDefinition.findById("ai").orElseThrow());
+            assertTrue(WidgetDefinition.findById("bilinmeyen").isEmpty());
+        } finally {
+            Locale.setDefault(previous);
+        }
     }
 
     @Test
